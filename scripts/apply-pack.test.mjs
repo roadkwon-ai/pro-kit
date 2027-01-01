@@ -286,6 +286,7 @@ test("actual protected source files cannot overwrite harness under case aliases"
 		"CLAUDE.md",
 		"TASKS/todo.md",
 		"Scripts/dev-cycle.mjs",
+		"scripts/dev-cycle/check.mjs",
 	]) {
 		const f = fixture(t, { [path]: "injected" });
 		assert.throws(() => applyPack(f), /보호/);

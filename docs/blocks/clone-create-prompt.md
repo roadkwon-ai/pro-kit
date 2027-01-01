@@ -24,7 +24,6 @@ neon 템플릿은 pro-kit의 {{v:templates.count.ko}} 템플릿 가운데 하나
 | 보고에 나오는 할 일 | 언제 하나요 |
 |---|---|
 | 새 세션에서 폴더를 믿을지 묻는 질문에 동의 | 이 장 2단계 |
-| `impeccable hooks on` 실행 | 이 장 2단계 |
 | `GLOSSARY.md`, `docs/domain/project.md` 채우기 | `GLOSSARY.md`는 2장에서 에이전트가 채워요. `docs/domain/project.md`는 화면과 기능을 만들 때 에이전트가 함께 채워요 |
 | [원격 DB](../reference/glossary.md#올리기)(인터넷에 둔 DB) 연결, 배포 준비 | [12장](12-deploy.md)(선택) |
 | 선택 스킬 묶음 설치 | 지금은 넘어가요 |

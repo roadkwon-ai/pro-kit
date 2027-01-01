@@ -86,49 +86,6 @@
 			"skills": ["skill-creator"]
 		}
 	],
-	"performers": {
-		"description": "공식 스킬로 일하는 전문 에이전트. agents는 대조표에서 위임받는 에이전트, skills는 공식 스킬마다 그 스킬을 읽고 일하는 에이전트다. 여기에 없는 공식 스킬은 Main이 읽는다. 바꾸는 일은 prokit-skills-assign",
-		"agents": [
-			"prokit-ui-builder",
-			"prokit-api-builder",
-			"prokit-db-builder",
-			"prokit-runtime-checker",
-			"prokit-implementer"
-		],
-		"skills": {
-			"shadcn": ["prokit-ui-builder", "prokit-reviewer"],
-			"vercel-react-best-practices": ["prokit-ui-builder", "prokit-reviewer"],
-			"vercel-composition-patterns": ["prokit-ui-builder", "prokit-reviewer"],
-			"next-cache-components-adoption": ["prokit-ui-builder"],
-			"next-cache-components-optimizer": ["prokit-ui-builder"],
-			"next-partial-prefetching-adoption": ["prokit-ui-builder"],
-			"next-partial-prefetching-optimizer": ["prokit-ui-builder"],
-			"web-design-guidelines": ["prokit-reviewer"],
-			"ui-sdk": ["prokit-ui-builder", "prokit-reviewer"],
-			"next-dev-loop": ["prokit-runtime-checker", "prokit-ui-builder"],
-			"agent-browser": ["prokit-runtime-checker"],
-			"better-auth-best-practices": ["prokit-api-builder", "prokit-reviewer"],
-			"better-auth-security-best-practices": [
-				"prokit-api-builder",
-				"prokit-reviewer"
-			],
-			"email-and-password-best-practices": [
-				"prokit-api-builder",
-				"prokit-reviewer"
-			],
-			"turborepo": [
-				"prokit-ui-builder",
-				"prokit-api-builder",
-				"prokit-implementer",
-				"prokit-reviewer"
-			],
-			"supabase-postgres-best-practices": [
-				"prokit-db-builder",
-				"prokit-reviewer"
-			],
-			"neon-postgres": ["prokit-db-builder", "prokit-reviewer"]
-		}
-	},
 	"mattpocock": {
 		"source": "mattpocock/skills",
 		"agents": ["claude-code", "codex"],
@@ -247,7 +204,8 @@
 					"source": "ConardLi/garden-skills",
 					"skills": ["web-design-engineer"]
 				}
-			]
+			],
+			"review": true
 		},
 		"awwwards": {
 			"description": "화면 디자인 보조(원칙): 스크롤 스토리텔링과 모션이 중심인 브랜드·쇼케이스 페이지 지침(build-awwwards-quality-sites. GSAP와 스크롤 엔진 하나)",
@@ -278,7 +236,7 @@
 			]
 		},
 		"visual-critique": {
-			"description": "화면 디자인 보조(검수): 화면 하나를 7개 차원(위계, 브랜드, 구성, 타이포, 색, 어포던스, 정보 밀도)으로 비평하고 P1~P3로 묶는다",
+			"description": "화면 디자인 보조(검수): 화면 하나를 7개 차원(위계, 브랜드, 구성, 타이포, 색, 어포던스, 정보 밀도)으로 비평하고 높음·중간·낮음으로 묶는다",
 			"guide": ".agents/skills/prokit-ui/references/addon-visual-critique.md",
 			"skills": [
 				{
@@ -294,7 +252,8 @@
 						"critique-information-density"
 					]
 				}
-			]
+			],
+			"review": true
 		},
 		"ui-design": {
 			"description": "화면 디자인 보조(검수): 게슈탈트·지각 법칙 8개와 간격·타이포·그리드·색·반응형 시스템 11개로 화면을 설계하고 점검한다",
@@ -325,7 +284,8 @@
 						"von-restorff-effect"
 					]
 				}
-			]
+			],
+			"review": true
 		}
 	},
 	"brains": {
@@ -679,9 +639,12 @@
 					"path": ".codex/skills/impeccable"
 				}
 			],
-			"next": [
-				"개발자마다 한 번 프로젝트 루트에서 .agents/skills/impeccable/scripts/impeccable hooks on (스킬 호출로 켜지 않는다. Codex는 /hooks에서 신뢰 확인. Antigravity에서는 돌지 않고 Grok Build에서 도는지는 확인하지 않았다. impeccable을 빼면 pnpm skills:setup이 이 훅도 뺀다)"
-			]
+			"review": [".agents/skills/impeccable/reference/critique-rubric.md"],
+			"check": {
+				"name": "impeccable 검사",
+				"needs": ".agents/skills/impeccable/scripts/impeccable",
+				"run": ".agents/skills/impeccable/scripts/impeccable detect --no-advisory {url}"
+			}
 		},
 		"hallmark": {
 			"description": "MVP를 만들고 기능을 하나씩 늘리는 서비스: 테마 배정과 바닥 규칙으로 새 화면을 AI가 만든 티 없이 만들고, 정한 디자인을 지키며 화면을 더한다. sloplint 검사(브라우저 검사에 Chrome)",
@@ -701,13 +664,19 @@
 					"path": ".codex/skills/hallmark"
 				}
 			],
+			"check": {
+				"name": "hallmark 검사",
+				"needs": ".agents/skills/hallmark/scripts/sloplint.mjs",
+				"run": "node .agents/skills/hallmark/scripts/sloplint.mjs --scope app {files}"
+			},
 			"global": [
 				{
 					"name": "puppeteer-core(hallmark 브라우저 검사)",
 					"check": "npm ls -g puppeteer-core --depth=0 >/dev/null 2>&1 || test -d \"$HALLMARK_PUPPETEER/node_modules/puppeteer-core\"",
 					"hint": "npm install -g puppeteer-core, 또는 프로젝트 밖 폴더에 npm install --prefix <폴더> puppeteer-core 뒤 셸에 HALLMARK_PUPPETEER=<폴더> (없으면 sloplint가 정적 검사만 하고 화면을 찍지 않는다. Chrome도 필요하다)"
 				}
-			]
+			],
+			"review": [".agents/skills/hallmark/references/review-finish.md"]
 		},
 		"none": {
 			"description": "외부 UI 스킬 없이 기본 AI: frontend-design(Anthropic)과 게슈탈트 지침(prokit-ui references/gestalt.md)으로 디자인하고 web-design-guidelines로 검사",
@@ -726,7 +695,8 @@
 				{
 					"path": ".codex/skills/frontend-design"
 				}
-			]
+			],
+			"review": [".agents/skills/prokit-ui/references/gestalt.md"]
 		}
 	},
 	"claude": {
@@ -754,11 +724,6 @@
 			"name": "Vercel CLI",
 			"check": "command -v vercel",
 			"install": "npm install -g vercel"
-		},
-		{
-			"name": "ego-browser",
-			"check": "command -v ego-browser",
-			"hint": "https://lite.ego.app/ 에서 ego lite(macOS 앱)를 설치하고 첫 실행 설정을 마친다"
 		},
 		{
 			"name": "Neon CLI",

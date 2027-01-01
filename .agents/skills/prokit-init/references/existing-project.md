@@ -1,6 +1,6 @@
 # 기존 프로젝트 도입 상세
 
-`prokit-init` 7절의 상세다. 절차의 정본은 루트 `AGENTS.md`의 "기존 프로젝트에 도입하기"이고, 이 파일은 질문 문구, 초기 분석 점검, 기록 틀을 둔다.
+`prokit-init` 6절의 상세다. 절차의 정본은 루트 `AGENTS.md`의 "기존 프로젝트에 도입하기"이고, 이 파일은 질문 문구, 초기 분석 점검, 기록 틀을 둔다.
 
 ## 1. 유형 신호
 | 요청·폴더에서 보이는 것 | 유형 후보 |
@@ -9,7 +9,7 @@
 | PRD, 화면 정의서, 디자인 시스템 문서, 프로토타입(HTML, Figma 내보내기, Vite·CRA 시안)만 있음. 운영 배포·DB 마이그레이션·실사용자 흔적이 없음 | `early` |
 | `package.json`에 `next`가 있고 배포 설정(Vercel, Docker, CI의 배포 단계), DB 마이그레이션, 운영 환경 변수 흔적이 있음 | `operating` |
 | Next.js가 아닌 서비스(PHP, Django, Rails, Spring, Express, React SPA, Vue 등)를 Next.js로 옮기려 함 | `migration` |
-| `.dev-cycle.json`이나 `AGENTS.md`의 `<!-- prokit-template:start -->` 블록이 이미 있음 | 도입이 아니다. 이미 프로킷을 쓰는 프로젝트라 루트 `AGENTS.md`의 "기존 프로젝트에 템플릿 갱신 반영"(`install.sh --diff`, 그 프로젝트의 H 라운드)으로 안내하고 끝낸다 |
+| `.dev-cycle.json`이나 `AGENTS.md`의 `<!-- prokit-template:start -->` 블록이 이미 있음 | 도입이 아니다. 이미 프로킷을 쓰는 프로젝트라 루트 `AGENTS.md`의 "기존 프로젝트를 새 판으로 올리기"(`install.sh --upgrade`)로 안내하고 끝낸다 |
 
 신호가 섞이면(예: 배포는 됐지만 실사용자가 없다) 가까운 두 유형을 추천과 함께 묻는다.
 
@@ -53,12 +53,12 @@
 | 유형 | 더 정할 것 | 기본 |
 |---|---|---|
 | early | 템플릿(DB가 드러나지 않으면 묻는다), 프로젝트 이름(같은 폴더에 만들므로 폴더 이름이 패키지 이름이 된다. 소문자 kebab-case가 아니면 바꿀 이름을 묻고, 동의를 받아 적용 전에 폴더 이름을 바꾼다. 경로가 바뀐다고 알린다) | 같은 폴더, `prokit/setup`. 기획 자료는 폴더 구조를 그대로 `docs/` 아래로 옮긴다 |
-| operating | 적용 방식(Better-T-Stack 구조이고 DB가 Postgres와 Drizzle이면 그대로, 아니면 하네스 먼저), 템플릿(그대로 적용할 때만. 실제 DB가 Supabase면 `prokit-next-supabase`, Neon이나 일반 Postgres면 `prokit-next-neon`. 코드에서 드러나지 않으면 묻는다), 작업 브랜치 | 작업 브랜치: `기본 브랜치에 병합 (추천)` 또는 `prokit/setup에서 계속`. 계속을 고르면 나중에 기본 브랜치에 병합할 때 `.dev-cycle.json`의 `defaultBranch`를 기본 브랜치로 되돌린다(그 프로젝트의 H 라운드). 하네스 먼저(adopt)는 DB 계층을 설치하지 않아 템플릿 차이가 없으므로 템플릿을 묻지 않고 `prokit-next-neon`의 `install.sh`를 쓴다 |
+| operating | 적용 방식(Better-T-Stack 구조이고 DB가 Postgres와 Drizzle이면 그대로, 아니면 하네스 먼저), 템플릿(그대로 적용할 때만. 실제 DB가 Supabase면 `prokit-next-supabase`, Neon이나 일반 Postgres면 `prokit-next-neon`. 코드에서 드러나지 않으면 묻는다), 작업 브랜치 | 작업 브랜치: `기본 브랜치에 병합 (추천)` 또는 `prokit/setup에서 계속`. 계속을 고르면 나중에 기본 브랜치에 병합할 때 `.dev-cycle.json`의 `defaultBranch`를 기본 브랜치로 되돌린다. 하네스 먼저(adopt)는 DB 계층을 설치하지 않아 템플릿 차이가 없으므로 템플릿을 묻지 않고 `prokit-next-neon`의 `install.sh`를 쓴다 |
 | migration | 템플릿, 새 프로젝트 이름과 위치 | `../<이름>`, 기존 코드는 그대로 |
 
-스킬 구성 추천은 PRD와 초기 분석을 함께 신호로 쓴다(`brains/README.md`의 추천 기준). 유형만으로 두뇌를 정하지 않는다. 사용자가 원한다고 말한 것이나 분석에서 보이는 필요가 신호다. 예: 변경마다 합의와 기록을 남기고 싶다고 하면 `openspec`, 규제·계약처럼 문서를 꼼꼼히 남겨야 하는 대규모 전환이면 `spec-kit`, 해결 기록을 쌓아 재사용하고 싶다고 하면 `compound-engineering`. 그런 신호가 약하거나 두 줄 이상 비슷하게 맞으면 `none`이다.
+스킬 구성 추천은 PRD와 초기 분석을 함께 신호로 쓴다(`brains.md` "추천하는 법"). 유형만으로 두뇌를 정하지 않는다. 사용자가 원한다고 말한 것이나 분석에서 보이는 필요가 신호다. 예: 변경마다 합의와 기록을 남기고 싶다고 하면 `openspec`, 규제·계약처럼 문서를 꼼꼼히 남겨야 하는 대규모 전환이면 `spec-kit`, 해결 기록을 쌓아 재사용하고 싶다고 하면 `compound-engineering`. 그런 신호가 약하거나 두 줄 이상 비슷하게 맞으면 `none`이다.
 
-유형별 항목을 먼저 확정하고 스킬 구성을 `prokit-init` 4절대로 묻는다. 각 항목의 첫 질문에서 모든 후보를 설명과 함께 보여 준다. 맡겼거나 이미 정한 항목은 빼고, 남는 질문이 없으면 묻지 않는다.
+유형별 항목을 먼저 확정하고 스킬 구성을 `prokit-init` 3절대로 묻는다. 각 항목의 첫 질문에서 모든 후보를 설명과 함께 보여 준다. 맡겼거나 이미 정한 항목은 빼고, 남는 질문이 없으면 묻지 않는다.
 
 ## 5. 동의 질문
 설정을 확정한 뒤 한 번 묻는다(Claude Code는 AskUserQuestion. 선택지 `시작 (추천)`, `지금은 하지 않음`).
@@ -106,7 +106,7 @@
 `docs/first-request.md`(다음 세션이 이어 갈 요청. 사용자가 처음 보낸 요청은 아래에 그대로 붙인다):
 
 ```text
-prokit-dev-cycle 6절대로 진행해줘. 정밀 분석과 진행 계획 라운드(pnpm dev-cycle status가 알려 주는 --plan 명령)를 열고, prokit-analyzer로 이 프로젝트를 정밀 분석해 docs/prokit/analysis.md에 남긴 뒤, 그 결과로 진행 계획(docs/plans/, tasks/plan.md)을 세워 확인받아. 그다음 Task 라운드를 하나씩(--task T<n>) 열어 진행해줘. 목표: <early: 프로토타입을 프로킷 개발 환경으로 옮겨 구현 | operating: 프로킷 적용과 구조 맞추기 | migration: <기존 스택>에서 Next.js로 단계 전환>.
+prokit-dev-cycle 스킬의 references/plan.md "기존 프로젝트"대로 진행해줘. prokit-analyzer로 이 프로젝트를 정밀 분석해 docs/prokit/analysis.md에 남기고, 먼저 확인할 질문을 나에게 물은 뒤 진행 계획(docs/plans/, tasks/plan.md)을 세워 확인받아. 그다음 Task를 하나씩 진행해줘. 목표: <early: 프로토타입을 프로킷 개발 환경으로 옮겨 구현 | operating: 프로킷 적용과 구조 맞추기 | migration: <기존 스택>에서 Next.js로 단계 전환>.
 
 원래 요청:
 <사용자의 처음 요청 그대로>

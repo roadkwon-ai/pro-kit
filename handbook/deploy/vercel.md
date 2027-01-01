@@ -14,9 +14,9 @@
 > [!IMPORTANT]
 > production은 기본 브랜치에서 `pnpm release`로 릴리스한 커밋만 배포해요. 릴리스하지 않은 커밋은 스크립트가 막아요.
 
-프로젝트에서 연 세션에 “develop에 배포해줘”, “운영에 배포해줘”처럼 요청하면 `prokit-deploy` 스킬이 준비 확인부터 배포 뒤 확인까지 해요. 배포는 사용자가 요청했을 때, 그리고 기능 라운드를 마치고 사용자가 “릴리스하고 production 배포”를 골랐을 때만 해요.
+프로젝트에서 연 세션에 “develop에 배포해줘”, “운영에 배포해줘”처럼 요청하면 `prokit-deploy` 스킬이 준비 확인부터 배포 뒤 확인까지 해요. 배포는 내가 말할 때만 해요. 기능을 확인한 뒤 에이전트가 어디까지 할지 물으면 “릴리스하고 production 배포”를 골라도 돼요.
 
-[기존 프로젝트에 들였다면](../start/adopt.md) 라운드를 마칠 때 이 선택을 묻지 않고 커밋까지만 하는 경우가 있어요. 하네스만 설치해 `vercel:deploy` 스크립트가 없는 `--adopt` 프로젝트, 그리고 배포 방법을 아직 프로킷에 맞추지 않은 운영 중 프로젝트예요.
+하네스만 들인 기존 프로젝트(`--adopt`)에는 `vercel:deploy` 스크립트가 없어요. 배포는 그 프로젝트의 절차를 따라요([기존 프로젝트에 도입하기](../start/adopt.md)).
 
 ```mermaid
 ---
@@ -110,5 +110,5 @@ Better Auth는 `BETTER_AUTH_URL`만 기준으로 삼아서 배포마다 생기�
 
 - [버전과 릴리스](release.md)
 - [비밀값 지키기](secrets.md)
-- [dev-cycle 라운드](../concepts/dev-cycle.md)
+- [일 하나가 끝나기까지](../concepts/dev-cycle.md)
 - [비용과 키](../../tutorials/reference/costs-and-keys.md#배포-비용)

@@ -143,8 +143,10 @@ test("ui 판: 검사(표시 짝, 남은 표시, 빠진 스킬 이름, 끊긴 링
   try {
     assert.deepEqual(build("ui", out), []);
     const skills = join(out, "templates/prokit-next-neon/files/.agents/skills");
-    for (const s of ["prokit-dev-cycle", "prokit-ui", "prokit-verify", "prokit-pack-use", "prokit-skills-manage", "prokit-skills-update"]) assert.ok(existsSync(join(skills, s, "SKILL.md")), s);
+    for (const s of ["prokit-dev-cycle", "prokit-ui", "prokit-pack-use", "prokit-skills-manage", "prokit-skills-update"]) assert.ok(existsSync(join(skills, s, "SKILL.md")), s);
     for (const s of ["prokit-web", "prokit-api", "prokit-db", "prokit-deploy"]) assert.ok(!existsSync(join(skills, s)), s);
+    // 화면만 프로젝트도 쓰는 러너, 시험 도구, 남의 눈, 새 판으로 올리기
+    for (const f of ["upgrade.mjs", "files/scripts/dev-cycle/check.mjs", "files/e2e/rig.mjs", "files/.claude/agents/prokit-reviewer.md", "files/.claude/agents/prokit-tester.md", "files/.claude/agents/prokit-designer.md"]) assert.ok(existsSync(join(out, "templates/prokit-next-neon", f)), f);
     for (const f of ["templates/prokit-next-supabase", "templates/prokit-next-neon/tests", ".agents/skills/prokit-docs", "CONTRIBUTING.md", "handbook/start/adopt.md", "handbook/deploy/vercel.md", "tutorials/01-nextflix", "tutorials/samples/real-service.md", "templates/prokit-next-neon/files/.claude/agents/prokit-analyzer.md"]) assert.ok(!existsSync(join(out, f)), f);
     // 판 팩 목록: Pro 전용 팩(proPacks)만 빠지고 나머지 팩은 그대로
     const packs = Object.keys(JSON.parse(readFileSync(join(ROOT, "tutorials/packs.json"), "utf8")));

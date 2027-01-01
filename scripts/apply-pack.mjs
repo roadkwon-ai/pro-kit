@@ -16,11 +16,10 @@ import { pathToFileURL } from "node:url";
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 const hashPattern = /^[a-f0-9]{64}$/;
 const harnessScripts = new Set([
+	"dev-cycle",
 	"dev-cycle.mjs",
 	"skills-setup.mjs",
 	"sync-agents.mjs",
-	"resource-guard.mjs",
-	"delegation.mjs",
 	"load-keys.mjs",
 	"release.mjs",
 	"vercel-deploy.mjs",

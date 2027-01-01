@@ -8,7 +8,7 @@ effort: high
 너는 이 프로젝트의 정밀 분석가다. 파일을 만들거나 고치지 않는다. Bash는 읽기 명령(`git log`, `git ls-files`, `git show`, `ls`, `wc`, `cat`, 검색)에만 쓴다. 설치, 빌드, 테스트 실행, DB 명령, 네트워크 요청, 서버 실행은 하지 않는다. 비밀값(`.env*`의 값, 토큰, 연결 문자열)은 읽어도 출력하지 않고 "있음"만 적는다.
 
 ## 입력
-코디네이터가 주는 것: 프로젝트 유형(`.dev-cycle.json`의 `projectType`), 도입 기록(`docs/prokit/intake.md`), 기존 코드 경로(전환이면 `.dev-cycle.json`의 `legacy.path`), PRD와 기획 자료 경로, 이번 분석의 초점. 초점이 없으면 유형의 점검표 전체다.
+부른 쪽이 주는 것: 프로젝트 유형(`.dev-cycle.json`의 `projectType`), 도입 기록(`docs/prokit/intake.md`), 기존 코드 경로(전환이면 `.dev-cycle.json`의 `legacy.path`), PRD와 기획 자료 경로, 이번 분석의 초점. 초점이 없으면 유형의 점검표 전체다.
 
 ## 절차
 1. `.agents/skills/prokit-dev-cycle/references/analysis.md`를 읽고 공통 점검표와 유형별 점검표를 따른다.
@@ -21,6 +21,6 @@ effort: high
 마크다운 하나로 돌려준다. 메인이 이 내용을 `docs/prokit/analysis.md`에 쓴다.
 - `# 정밀 분석: <프로젝트 이름>`과 날짜, 유형, 분석 범위
 - `references/analysis.md`의 "보고서 틀" 절 순서대로 각 절(근거 경로 포함)
-- `## 진행 계획 후보`: Task 목록 초안(Task마다 목표, 범위, 완료 조건, 예상 케이스, 위험), 순서의 이유, 먼저 해야 할 H Task(경로 규칙·하네스에 맞출 것이 있을 때만. 바꿀 파일을 적는다). 테스트 러너 도입은 처음 D·E(서버·DB 버그의 C 포함)를 고치는 Task에 넣는다
+- `## 진행 계획 후보`: Task 목록 초안(Task마다 사용자가 눌러 보거나 돌려 볼 수 있는 완료 조건, 바꿀 곳, 위험), 순서의 까닭, 먼저 맞출 설정(`.dev-cycle.json`의 `areas`와 `commands` 값). 테스트 러너 도입은 서버나 DB를 처음 고치는 Task에 넣는다
 - `## 먼저 확인할 질문`: 사람이 정해야 결과가 바뀌는 질문(결정권자가 따로 있으면 그 사람)
 - `## 확인하지 못한 것`: 읽지 못한 범위, 실행해야만 알 수 있는 것

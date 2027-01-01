@@ -1,6 +1,6 @@
 # 프로킷이 쓰는 기술과 도구
 
-> 한눈에: 프로킷으로 만든 프로젝트에 쓰는 기술을 한곳에 모았어요. 앱에 들어가는 기술, 에이전트와 스킬, 개발·검사·배포에 쓰는 명령줄 도구(CLI), 연결할 외부 서비스로 나눴어요. **전역 도구가 없어도 dev-cycle은 끝까지 진행돼요. 빠진 도구는 다른 방법으로 대신해요.**
+> 한눈에: 프로킷으로 만든 프로젝트에 쓰는 기술을 한곳에 모았어요. 앱에 들어가는 기술, 에이전트와 스킬, 개발·검사·배포에 쓰는 명령줄 도구(CLI), 연결할 외부 서비스로 나눴어요. **전역 도구가 없어도 개발은 진행돼요. 그 도구가 하는 일만 하지 못해요.**
 
 용어는 [처음 보는 용어](../../tutorials/reference/glossary.md#도구)에 있어요. 네 묶음을 한 줄씩 요약하면 이래요.
 
@@ -28,7 +28,8 @@
 | 화면 부품 | Tailwind CSS 4, shadcn/ui, lucide-react, next-themes, sonner | `packages/ui`와 `apps/web` |
 | 환경 변수 | Varlock(`.env.schema`) | 앱마다 변수 목록을 적고 `src/env.ts`를 만들어요 |
 | 모노레포와 형식 | pnpm 워크스페이스, Turborepo 2, Biome 2 | 프로젝트 루트. `pnpm check`가 형식과 lint를 맞춰요 |
-| 테스트 | Vitest | 처음에는 없어요. 첫 API·DB 라운드(케이스 D·E)나 서버 코드를 고치는 라운드(C)에서 들여와요 |
+| 테스트 | Vitest | 처음에는 없어요. 틀리면 안 되는 서버 규칙(정원, 돈, 데이터 주인)을 처음 만들 때 들여와요 |
+| 사용 시나리오 | Playwright | `e2e/`. 앱을 사용자처럼 써 보는 시험과 화면 찍기에 써요. 설치기가 넣어요 |
 | 운영 DB | Neon(neon 템플릿) 또는 Supabase(supabase 템플릿) | 개발 중에는 내 컴퓨터의 DB를 써요. neon은 compose로 띄운 Postgres, supabase는 Supabase 로컬 스택이에요 | <!-- edition:pro -->
 | 배포 | Vercel | <!-- edition:pro -->develop과 운영, 두 환경에 올려요. <!-- /edition -->화면만 만든 프로젝트는 GitHub Pages나 Vercel에 정적 HTML로 올려요 |
 
@@ -39,9 +40,9 @@
 | 무엇 | 내용 | 자세히 |
 |---|---|---|
 | AI 에이전트 | <!-- v:agents.list -->Claude Code, Codex, Antigravity, Grok Build<!-- /v --> 중 하나 | [지원하는 에이전트](../start/supported-agents.md) |
-| prokit 스킬 <!-- edition:pro --><!-- v:prokit.skills.count -->11<!-- /v -->개<!-- /edition --><!-- edition:ui 7개 -->와 에이전트 <!-- edition:pro --><!-- v:prokit.agents.count -->8<!-- /v -->개<!-- /edition --><!-- edition:ui 5개 --> | 분야별로 일하는 법을 적은 스킬, 화면<!-- edition:pro -->·서버·DB<!-- /edition --> 계층별로 구현을 맡는 전문 수행 에이전트와 실행 확인 에이전트, 하네스와 계층 밖 구현을 맡는 에이전트, 전문 리뷰와 최종 리뷰를 맡는 읽기 전용 에이전트<!-- edition:pro -->, 기존 프로젝트를 읽기 전용으로 정밀 분석하는 에이전트<!-- /edition --> | [prokit 스킬](../skills/prokit-skills.md), [위임 에이전트와 리뷰 에이전트](../concepts/agent-roles.md) |
+| prokit 스킬 <!-- edition:pro --><!-- v:prokit.skills.count -->9<!-- /v -->개<!-- /edition --><!-- edition:ui 5개 -->와 에이전트 <!-- edition:pro --><!-- v:prokit.agents.count -->4<!-- /v -->개<!-- /edition --><!-- edition:ui 3개 --> | 가끔 하는 일의 방법을 적은 스킬. 앱 코드를 쓰지 않고 보는 에이전트(코드 리뷰, 사용 시험, 화면 비평<!-- edition:pro -->, 기존 프로젝트 분석<!-- /edition -->) | [prokit 스킬](../skills/prokit-skills.md), [글쓴이 하나와 남의 눈](../concepts/agent-roles.md) |
 | 공식 도메인 스킬 | Next.js, React, Better Auth, shadcn, DB, Vercel 배포 등. 화면 디자인은 고른 UI 스킬(impeccable, hallmark. 고르지 않으면 기본 AI가 `frontend-design`으로) | [공식 스킬과 연결](../skills/official-skills.md) |
-| 프로세스 스킬 | skill-creator, mattpocock 필수 3개(늘 설치), 고른 두뇌(하나 이상, 첫 번째가 주 두뇌. <!-- v:brains.names -->superpowers, agent-skills, pstack, gstack, oh-my, mattpocock, openspec, spec-kit, compound-engineering<!-- /v --> 중에서), 고른 과설계 방지 스킬(ponytail, caveman, karpathy 중 하나) | [프로세스 스킬과 전역 도구](../skills/official-skills.md#프로세스-스킬과-전역-도구) |
+| 프로세스 스킬 | skill-creator, mattpocock 필수 3개(늘 설치), 고른 두뇌(하나 이상, 첫 번째가 주 두뇌. <!-- v:brains.names -->superpowers, agent-skills, pstack, gstack, oh-my, mattpocock, openspec, spec-kit, compound-engineering<!-- /v --> 중에서), 고른 과설계 방지 스킬(ponytail, caveman, karpathy 중 하나) | [함께 설치되는 도구](../skills/official-skills.md#함께-설치되는-도구) |
 | 선택 스킬 묶음 | <!-- v:optional.names -->ops, motion, ui-sdk, mobile, i-have-adhd, taste, landing, tastemaker, web-design-engineer, awwwards, animation, visual-critique, ui-design<!-- /v --> | [선택 스킬 묶음](../skills/optional-bundles.md) |
 
 ## 명령줄 도구(CLI)
@@ -90,8 +91,8 @@
 
 | 도구 | 설치 | 언제 쓰나 | 쓰는 명령 |
 |---|---|---|---|
-| agent-browser CLI | 전역. <!-- v:policy.agentBrowser.cell -->없거나 npm 최신판보다 낮으면 기본으로 최신판을 설치<!-- /v --> | ego lite를 쓸 수 없는 환경에서 화면을 확인할 때 | `agent-browser …` |
-| ego lite (`ego-browser`) | 전역(macOS 앱, 직접 설치) | 실제 브라우저 창으로 화면을 확인할 때(1순위) | `ego-browser …` |
+| agent-browser CLI | 전역. <!-- v:policy.agentBrowser.cell -->없거나 npm 최신판보다 낮으면 기본으로 최신판을 설치<!-- /v --> | 에이전트가 브라우저를 다룰 때. 이 도구가 받은 Chrome을 `check`도 써요 | `agent-browser …` |
+| Playwright | 프로젝트(`@playwright/test`. 설치기가 넣어요) | 바뀐 화면을 찍고 재고, 사용 시나리오를 돌릴 때 | `pnpm dev-cycle check`, `pnpm dev-cycle try` |
 | serve | 받을 필요 없음(`pnpm dlx`) | 화면만 프로젝트에서 내보낸 HTML을 내 컴퓨터에서 볼 때 | `pnpm dlx serve html` |
 
 ### 두뇌에 딸린 도구
@@ -101,13 +102,13 @@
 | OMX CLI (`omx`) | 전역(<!-- v:cli.omx.installCode -->`npm install -g oh-my-codex`<!-- /v -->, 두뇌 oh-my를 고를 때) | Codex에서 OMX 스킬을 이 프로젝트에 설정할 때 | `omx setup --scope project` |
 | OpenSpec CLI (`openspec`) | 전역(`npm install -g @fission-ai/openspec@latest`, 두뇌 openspec을 고를 때) | 변경마다 제안·설계·작업 목록을 합의하는 스킬을 이 프로젝트에 설정할 때 | `openspec init` |
 | uv (`uvx`) | 전역(준비물, 두뇌 spec-kit을 설치할 때만) | Spec Kit을 이 프로젝트에 설정할 때 | `uvx --from specify-cli specify init` |
-| gstack | 전역(두뇌 gstack을 고를 때, bun 필요) | 제품 판단, 계획 리뷰, 디버깅, 추가 리뷰, QA | `plan-eng-review`, `investigate`, `review`, `qa-only` |
+| gstack | 전역(두뇌 gstack을 고를 때, bun 필요) | 제품 판단, 계획 리뷰, 막혔을 때의 디버깅 | `office-hours`, `plan-eng-review`, `investigate` |
 
 ### 디자인과 검사
 
 | 도구 | 설치 | 언제 쓰나 | 쓰는 명령 |
 |---|---|---|---|
-| impeccable CLI | 프로젝트(`impeccable` 스킬에 들어 있음) | impeccable을 고른 프로젝트에서 디자인 규칙 검사 훅을 켤 때(개발자마다 한 번) | `.agents/skills/impeccable/scripts/impeccable hooks on` |
+| impeccable CLI | 프로젝트(`impeccable` 스킬에 들어 있음) | impeccable을 고른 프로젝트에서 바뀐 화면의 AI 티와 대비를 검사할 때. `check`가 대신 돌려요 | `.agents/skills/impeccable/scripts/impeccable detect` |
 | hallmark `sloplint` | 프로젝트(`hallmark` 스킬에 들어 있음). 화면을 찍는 `--render`에는 Chrome과 `puppeteer-core`(전역, 또는 프로젝트 밖 폴더에 받고 `HALLMARK_PUPPETEER`로 가리키기)가 필요해요 | hallmark를 고른 프로젝트에서 바꾼 화면의 AI 티와 바닥 규칙을 검사할 때 | `sloplint.mjs <바꾼 파일·폴더> --render` |
 | DESIGN.md 검사기 | 받을 필요 없음(`pnpm dlx`) | 디자인 규칙 파일을 받거나 고쳤을 때 | `pnpm dlx @google/design.md lint DESIGN.md` |
 | Biome | 프로젝트 | 형식과 lint를 검사할 때 | `pnpm check`, `pnpm exec biome check .` |

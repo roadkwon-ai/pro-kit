@@ -21,21 +21,21 @@ my-app/
 ├── AGENTS.md, CLAUDE.md, GLOSSARY.md                                                   (템플릿)
 ├── .agents/skills/             prokit-* 스킬, 공식 도메인 스킬, mattpocock·skill-creator, 고른 두뇌·과설계 방지·UI 스킬(Codex·Antigravity·Grok Build)
 ├── .agents/agents/             에이전트 생성물(Antigravity)
-├── .agents/hooks.json          Antigravity 훅(세션 시작, 편집 막기, 스킬 기록)
+├── .agents/hooks.json          Antigravity 훅
 ├── .claude/                    agents/(정본), skills/(링크), settings.json(플러그인, 훅)
 ├── .codex/                     agents/(생성물), hooks.json(훅), skills·prompts(OMX)
-├── scripts/                    dev-cycle.mjs, sync-agents.mjs, skills-setup.mjs, delegation.mjs, resource-guard.mjs,
+├── scripts/                    dev-cycle.mjs, dev-cycle/, sync-agents.mjs, skills-setup.mjs,
 │                               vercel-deploy.mjs, release.mjs, export-html.mjs, load-keys.mjs
+├── e2e/                        rig.mjs(시나리오 도구), <기능>.flow.mjs(사용 시나리오. 쓰면서 늘어요)
 ├── release/                    production 배포마다 릴리스 노트 (pnpm release)
 ├── skills.manifest.json, skills-lock.json, .dev-cycle.json, .vercelignore
-├── .prokit/                    스킬 읽기·편집 기록, 자원 보호 상태(git이 무시해요)
-├── .impeccable/                impeccable 기록(critique/*.md 등. impeccable을 골랐을 때 화면을 리뷰하면 생기고 커밋해요)
+├── .prokit/                    진행 중인 일의 상태, 찍은 화면, 확인 기록(git이 무시해요)
+├── .impeccable/                impeccable 기록(impeccable을 골랐을 때)
 ├── .hallmark/                  hallmark 기록(log.json은 커밋하고, shots/·preflight.json은 git이 무시해요. hallmark를 골랐을 때)
 ├── licenses/                   PROKIT-SCOPE.md, PROKIT-LICENSE.txt: 템플릿이 전한 파일의 MIT 범위 안내   (템플릿)
-├── docs/                       dev-workflow.md, adr/, domain/project.md, plans/(진행 계획), briefs/(화면 설계),
+├── docs/                       adr/, domain/project.md, specs/(기능마다 한 쪽), plans/(진행 계획), briefs/(화면 설계), prd.md,
 │                               prokit/(기존 프로젝트를 들였을 때: intake.md 도입 기록, analysis.md 정밀 분석)
-└── tasks/                      todo.md(남은 할 일·진행 중 대조표), plan.md(진행 계획의 Task 표, 있으면),
-                                archive/(날짜별 완료 기록·README 색인), evidence/(스크린샷·화면 리뷰·감사 보고서. git이 무시해요)
+└── tasks/                      plan.md(진행 계획의 Task 표, 있으면), archive/(닫은 일의 기록)
 ```
 <!-- /b -->
 
@@ -50,19 +50,18 @@ my-app/
 | 파일 | 하는 일 | 자세히 |
 |---|---|---|
 | `AGENTS.md`, `CLAUDE.md` | 개발 원칙과 공통 규칙. `CLAUDE.md`는 `@AGENTS.md`로 같은 지침을 읽어요 | [하네스 엔지니어링](../concepts/harness.md) |
-| `GLOSSARY.md` | 용어집. 새 용어는 라운드에서 바로 기록해요 | [dev-cycle 라운드](../concepts/dev-cycle.md) |
+| `GLOSSARY.md` | 용어집. 새 용어가 생기면 바로 기록해요 | [고쳐도 되는 파일](what-to-edit.md) |
 | `docs/domain/project.md` | 프로젝트 소개. 화면<!-- edition:pro -->, 프로시저, 테이블<!-- /edition --> 표 | [만든 뒤 개발하기](../start/after-create.md) |
 | `docs/adr/` | 설계 결정 기록 | |
-| `docs/dev-workflow.md` | 케이스별 대조표 행의 정본 | [케이스 <!-- v:devCycle.cases.range -->A\~F·H·L<!-- /v -->와 대조표](../concepts/cases.md) |
-| `.dev-cycle.json` | 케이스 판정 경로, 인증 경로, 검사 명령, 화면 점수 기준 | [케이스 <!-- v:devCycle.cases.range -->A\~F·H·L<!-- /v -->와 대조표](../concepts/cases.md) |
+| `.dev-cycle.json` | 고른 스킬과 확인 명령 | [`.dev-cycle.json` 설정 읽기](dev-cycle-config.md) |
 | `docs/prokit/intake.md`, `docs/prokit/analysis.md`, `docs/first-request.md` | 기존 프로젝트 도입 기록, 정밀 분석 결과, 새 세션에서 이어 갈 첫 요청. 도입했을 때만 생겨요 | [기존 프로젝트에 도입하기](../start/adopt.md) | <!-- edition:pro -->
-| `tasks/plan.md`, `docs/plans/` | 진행 계획의 Task 표와 계획 문서 | [정밀 분석과 진행 계획](../concepts/project-plan.md) | <!-- edition:pro -->
+| `docs/prd.md`, `docs/plans/`, `tasks/plan.md` | PRD, 계획 문서, Task 표 | [기획과 진행 계획](../concepts/project-plan.md) |
 | `openspec/`, `specs/`, `.specify/` | openspec·spec-kit 두뇌를 골랐을 때만 생기는 명세 문서. 두뇌를 바꿔도 문서는 남겨요 | [두뇌와 선택 스킬](../skills/brains.md) |
-| `tasks/todo.md`, `tasks/archive/`, `tasks/evidence/` | 남은 일반 할 일·백로그와 진행 중 대조표, 날짜별 완료 기록과 색인, 스크린샷과 `ui-audit-*.md` 같은 증거(`tasks/evidence/`는 git이 무시해요) | [증거와 audit, 사용자 확인](../concepts/audit-and-confirm.md) |
+| `e2e/` | 앱을 사용자처럼 써 보는 시나리오. `check`가 늘 다시 돌려요 | [남는 시나리오](../concepts/agent-roles.md#남는-시나리오) |
+| `tasks/archive/`, `.prokit/` | 닫은 일의 기록, 진행 중인 일의 상태(`.prokit/`은 git이 무시해요) | [기계 확인과 사용자 확인](../concepts/audit-and-confirm.md) |
 | `skills.manifest.json`, `skills-lock.json` | 설치할 스킬 목록과 설치한 판 | [설치와 업데이트 구조](../skills/install-and-update.md) |
-| `.claude/agents/`, `.codex/agents/`, `.agents/agents/` | 전문 수행 에이전트(화면<!-- edition:pro -->·서버·DB<!-- /edition --> 수행자, 실행 확인, 구현 수행자), 전문 리뷰어, 최종 리뷰어<!-- edition:pro -->, 정밀 분석(`prokit-analyzer`)<!-- /edition -->의 정본과 생성물(Codex용, Antigravity용) | [위임 에이전트와 리뷰 에이전트](../concepts/agent-roles.md) |
-| `.claude/settings.json`, `.codex/hooks.json`, `.agents/hooks.json` | 에이전트 훅 설정이에요. 읽은 스킬과 파일 편집을 기록하고, 열린 라운드 없이 코드를 고치는 일과 이름이나 포트로 골라 프로세스를 끄는 명령을 막아요. Claude Code는 설치기가 `.claude/settings.json`에 더하고, 세션을 열 때 `.env`의 이미지 키와 배포 토큰도 불러와요. Codex는 `pnpm skills:setup`이 `.codex/hooks.json`에 더하고 `/hooks`에서 신뢰해야 돌아요. Antigravity는 템플릿이 주는 `.agents/hooks.json`을 쓰고 폴더를 신뢰해야 돌아요(프로세스 끄기 막기는 걸지 않아요) | [하네스 엔지니어링](../concepts/harness.md#자세히) |
-| `scripts/delegation.mjs`, `scripts/resource-guard.mjs`, `.prokit/` | 위임 패킷의 실제 변경 검증과 자원 보호. `.prokit/` 실행 상태는 Git과 Biome에서 제외해요 | [위임과 자원 관리](../concepts/delegation-and-resources.md) |
+| `.claude/agents/`, `.codex/agents/`, `.agents/agents/` | 코드를 읽고, 앱을 써 보고, 화면을 보는 에이전트<!-- edition:pro -->와 기존 프로젝트를 분석하는 에이전트<!-- /edition -->의 정본과 생성물(Codex용, Antigravity용) | [글쓴이 하나와 남의 눈](../concepts/agent-roles.md) |
+| `.claude/settings.json`, `.codex/hooks.json`, `.agents/hooks.json` | 에이전트 훅 설정. 세션을 열 때 `.env`의 이미지 키도 불러와요(Claude Code) | [훅이 하는 일](../concepts/harness.md#훅이-하는-일) |
 | `licenses/` | `PROKIT-SCOPE.md`는 템플릿이 전달한 파일(스킬, 스크립트, 문서)과 외부 구성 요소를 구분하는 안내예요. `PROKIT-LICENSE.txt`는 프로킷 자체 코드·스킬·문서의 MIT 라이선스 사본이에요. 이 파일들이 내 앱 전체의 라이선스를 정하지는 않고, 내가 쓴 코드의 권리를 프로킷에 넘기지도 않아요. 지우지 않고 그대로 둬요 | [프로킷의 사용 조건](../../README.md) |
 | `.vercelignore` | 배포에서 비밀값 파일을 빼요 | [비밀값 지키기](../deploy/secrets.md) |
 | `release/` | 릴리스 노트 | [버전과 릴리스](../deploy/release.md) | <!-- edition:pro -->
@@ -74,44 +73,36 @@ my-app/
 <!-- edition:pro -->
 ```text
 .agents/skills/
-├── prokit-api/               서버 경계(oRPC, Better Auth, 권한)
+├── prokit-api/               인증, 권한, 프로시저, 테스트
 ├── prokit-db/                DB 스키마와 마이그레이션
-├── prokit-deploy/            Vercel 배포
-├── prokit-dev-cycle/         라운드 절차(references/에 두뇌·정밀 분석·진행 계획 등)
+├── prokit-deploy/            Vercel 배포와 릴리스
+├── prokit-dev-cycle/         기획, 계획, Task 루프, 마무리
 ├── prokit-pack-use/          완성 프리셋 팩 복원과 활용
-├── prokit-skills-assign/     공식 스킬을 맡을 에이전트 배치
 ├── prokit-skills-manage/     스킬 구성 바꾸기
 ├── prokit-skills-update/     외부 스킬의 새 버전 확인과 갱신
-├── prokit-ui/                화면 모양과 사용자 경험
-├── prokit-verify/            검사 선택과 증거 기록
-└── prokit-web/               apps/web의 라우팅·컴포넌트 경계·캐시
+├── prokit-ui/                화면 모양과 사용 흐름
+└── prokit-web/               라우팅, 캐시, 렌더링 성능
 .claude/agents/
-├── prokit-analyzer.md        정밀 분석(읽기 전용)
-├── prokit-api-builder.md     서버·API 수행자
-├── prokit-db-builder.md      DB 수행자
-├── prokit-implementer.md     하네스·계층 밖 구현 수행자(공통 규칙)
-├── prokit-reviewer.md        최종 리뷰어(읽기 전용)
-├── prokit-runtime-checker.md 실행 확인
-├── prokit-ui-builder.md      화면 수행자
-└── specialist-reviewer.md    전문 리뷰어(읽기 전용)
+├── prokit-analyzer.md        기존 프로젝트 정밀 분석
+├── prokit-designer.md        찍은 화면을 봐요
+├── prokit-reviewer.md        바뀐 코드를 읽어요
+└── prokit-tester.md          시나리오를 쓰고 앱을 써 봐요
 ```
 <!-- /edition -->
-<!-- edition:ui ```text -->
-<!-- edition:ui .agents/skills/ -->
-<!-- edition:ui ├── prokit-dev-cycle/         라운드 절차 -->
-<!-- edition:ui ├── prokit-pack-use/          완성 프리셋 팩 복원과 활용 -->
-<!-- edition:ui ├── prokit-skills-assign/     공식 스킬을 맡을 에이전트 배치 -->
-<!-- edition:ui ├── prokit-skills-manage/     스킬 구성 바꾸기 -->
-<!-- edition:ui ├── prokit-skills-update/     외부 스킬의 새 버전 확인과 갱신 -->
-<!-- edition:ui ├── prokit-ui/                화면 모양과 사용자 경험 -->
-<!-- edition:ui └── prokit-verify/            검사 선택과 증거 기록 -->
-<!-- edition:ui .claude/agents/ -->
-<!-- edition:ui ├── prokit-implementer.md     하네스·계층 밖 구현 수행자(공통 규칙) -->
-<!-- edition:ui ├── prokit-reviewer.md        최종 리뷰어(읽기 전용) -->
-<!-- edition:ui ├── prokit-runtime-checker.md 실행 확인 -->
-<!-- edition:ui ├── prokit-ui-builder.md      화면 수행자 -->
-<!-- edition:ui └── specialist-reviewer.md    전문 리뷰어(읽기 전용) -->
-<!-- edition:ui ``` -->
+<!-- edition:ui
+```text
+.agents/skills/
+├── prokit-dev-cycle/         기획, 계획, Task 루프, 마무리
+├── prokit-pack-use/          완성 프리셋 팩 복원과 활용
+├── prokit-skills-manage/     스킬 구성 바꾸기
+├── prokit-skills-update/     외부 스킬의 새 버전 확인과 갱신
+└── prokit-ui/                화면 모양과 사용 흐름
+.claude/agents/
+├── prokit-designer.md        찍은 화면을 봐요
+├── prokit-reviewer.md        바뀐 코드를 읽어요
+└── prokit-tester.md          시나리오를 쓰고 앱을 써 봐요
+```
+-->
 
 ### 화면을 만들면 생기는 파일
 

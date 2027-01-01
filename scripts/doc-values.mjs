@@ -40,31 +40,6 @@ function tokens(s) {
 const KO = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열", "열한", "열두"];
 const ko = (n) => KO[n] ?? String(n);
 const tableLinks = (md) => [...md.matchAll(/^\|\s*\[[^\]]+\]\(([^)#\s]+\.md)\)\s*\|/gm)].map((m) => m[1]);
-const GiB = 1024 ** 3;
-const merge = (base, extra) => Object.fromEntries(
-  [...new Set([...Object.keys(base ?? {}), ...Object.keys(extra ?? {})])].map((key) => {
-    const left = base?.[key];
-    const right = extra?.[key];
-    return [key, left && right && typeof left === "object" && typeof right === "object" && !Array.isArray(left) && !Array.isArray(right) ? merge(left, right) : right ?? left];
-  }),
-);
-
-function resourcePolicy(root) {
-  const templates = ["prokit-next-neon", "prokit-next-supabase"];
-  const policies = templates.map((template) => {
-    const config = join(root, "templates", template, "files", ".dev-cycle.json");
-    const guard = join(root, "templates", template, "files", "scripts", "resource-guard.mjs");
-    if (!existsSync(config) || !existsSync(guard)) return null;
-    const program = `import { DEFAULT_RESOURCE_POLICY } from ${JSON.stringify(pathToFileURL(guard).href)}; process.stdout.write(JSON.stringify(DEFAULT_RESOURCE_POLICY));`;
-    const defaults = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "--eval", program], { encoding: "utf8" }));
-    return merge(defaults, JSON.parse(readFileSync(config, "utf8")).resources);
-  });
-  if (policies.every((policy) => policy === null)) return null;
-  if (policies.some((policy) => policy === null) || policies.some((policy) => JSON.stringify(policy) !== JSON.stringify(policies[0])))
-    throw new Error("두 템플릿의 resources 정책이 다르다");
-  return policies[0];
-}
-
 // 키 → { value, src(정본), desc(뜻) }
 export function loadValues(root = ROOT) {
   const vals = new Map();
@@ -90,25 +65,8 @@ export function loadValues(root = ROOT) {
   add("policy.agentBrowser.da", d.policy.agentBrowser.da, "doc-values.json policy.agentBrowser.da", "agent-browser CLI 설치 정책 문장(~다체. 에이전트·템플릿 README용). 기본 실행도 이 정책을 따른다");
   add("policy.agentBrowser.yo", d.policy.agentBrowser.yo, "doc-values.json policy.agentBrowser.yo", "agent-browser CLI 설치 정책 문장(~요체. handbook용)");
   add("policy.agentBrowser.cell", d.policy.agentBrowser.cell, "doc-values.json policy.agentBrowser.cell", "같은 정책의 표 칸 꼴(주어와 끝맺음 없이 \"…설치\"). 행 이름이 agent-browser CLI인 칸, \"agent-browser CLI는\" 뒤, \"agent-browser CLI(\" 괄호 안에 쓴다");
-  const resources = resourcePolicy(root);
-  if (resources) {
-    const src = "templates/*/files/scripts/resource-guard.mjs DEFAULT_RESOURCE_POLICY + .dev-cycle.json resources";
-    const gib = (bytes) => `${bytes / GiB}GiB`;
-    const timeout = (ms) => ms % 60_000 === 0 ? `${ms / 60_000}분` : `${ms / 1_000}초`;
-    add("policy.resource.environmentWarn", gib(resources.environment.warn), src, "영구 활성 환경 하나의 정보 경고 한계. 정리·차단하지 않는다");
-    add("policy.resource.cacheWarn", gib(resources.cache.warn), src, "캐시 경고 한계");
-    add("policy.resource.cacheBlock", gib(resources.cache.block), src, "캐시 실행 차단 한계");
-    add("policy.resource.totalWarn", gib(resources.total.warn), src, "관리 대상 합계 경고 한계");
-    add("policy.resource.totalBlock", gib(resources.total.block), src, "새 무거운 작업의 관리 대상 합계 차단 한계");
-    add("policy.resource.freeWarn", gib(resources.free.warn), src, "파일 시스템 여유 공간 경고 한계");
-    add("policy.resource.freeBlock", gib(resources.free.block), src, "파일 시스템 여유 공간 차단 한계");
-    add("policy.resource.fastTimeout", timeout(resources.fast.timeoutMs), src, "빠른 점검 주기");
-    add("policy.resource.fastWorkerTimeout", timeout(resources.fast.workerTimeoutMs), src, "빠른 점검이 부르는 별도 bounded worker 측정 예산");
-    add("policy.resource.fullTimeout", timeout(resources.full.timeoutMs), src, "전체 inventory 점검 주기");
-    add("policy.resource.fullWorkerTimeout", timeout(resources.full.workerTimeoutMs), src, "전체 inventory 점검이 부르는 별도 bounded worker 측정 예산");
-  }
   add("meta.presetModel", d.meta.presetModel, "doc-values.json meta.presetModel", "프리셋을 만든 모델");
-  const glossDesc = { presetPack: "프리셋 팩", round: "라운드", migration: "마이그레이션", spec: "스펙" };
+  const glossDesc = { presetPack: "프리셋 팩", migration: "마이그레이션", spec: "스펙" };
   for (const [k, v] of Object.entries(d.gloss)) add(`gloss.${k}`, v, `doc-values.json gloss.${k}`, k === "clonePack" ? "클론 튜토리얼(Nextflix, Claudle) 팩의 풀이(features.md·design-notes.md가 든다). 화면 프리셋 팩 9개에는 없으니 용어집은 gloss.presetPack을 쓴다" : `용어 "${glossDesc[k] ?? k}"의 짧은 풀이(본문에서 용어 링크 뒤 괄호에 쓴다). 용어집 tutorials/reference/glossary.md도 이 값을 쓴다`);
   const C = d.cost;
   add("cost.tokensPerUsd", C.tokensPerUsd, "doc-values.json cost.tokensPerUsd", "API 요금 1달러어치 토큰(캐시 뺀 값)");
@@ -122,7 +80,7 @@ export function loadValues(root = ROOT) {
   // 고쳐 달라고 할 때마다 더 드는 시간(프리셋을 만들 때 잰 값). 원문 설명과 흐름(flow)은 tutorials/reference/process-and-time.md, 펼쳐 보기는 묶음 revise-time-detail.
   // doc-values.json에는 물결을 그대로 두고 문서 값은 \~로 바꾼다(한 문단에 둘이면 취소선이 된다). 홈페이지는 --json 내보내기(물결 그대로)로 읽는다
   const R = C.revise;
-  const reviseDesc = { fix: "고칠 때마다: 요청을 읽고 고칠 곳을 찾아 고치기", check: "고칠 때마다: 검사(타입·포맷·빌드)", review: "큰 수정일 때: 리뷰 에이전트", close: "마지막에 한 번: 라운드 닫기(기록·검사·커밋)", oneSpot: "예: 한 군데를 고칠 때 모두 더해 더 드는 시간(올곧 R4c)", reviewRound: "예: 디자인을 다시 하거나 마무리 검토를 한 번 더 할 때 더 드는 시간" };
+  const reviseDesc = { fix: "고칠 때마다: 요청을 읽고 고칠 곳을 찾아 고치기", check: "고칠 때마다: 검사(타입·포맷·빌드)", review: "큰 수정일 때: 리뷰 에이전트", close: "마지막에 한 번: 닫기(기록·검사·커밋)", oneSpot: "예: 한 군데를 고칠 때 모두 더해 더 드는 시간(올곧 R4c)", reviewRound: "예: 디자인을 다시 하거나 마무리 검토를 한 번 더 할 때 더 드는 시간" };
   const tilde = (v) => v.replace("~", "\\~");
   const exampleDesc = "고쳐 달라고 할 때마다 더 드는 시간의 예시 분해(tutorials/reference/process-and-time.md). <예>는 oneSpot(올곧 한 군데)·twoSpotsClaudle·twoSpotsOlgot(두 군데)·reviewRoundOlgot·reviewRoundClaudle(마무리 검토 한 번 더), <과정>은 total(합)·fix(고치기)·recheck(모든 페이지 다시 확인)·review(리뷰 에이전트 + 디자인 검사 에이전트를 메인이 기다린 분의 합. 구현 에이전트 제외). 시간은 세션 기록 .done의 wall이 정본이고, 명령 글자로 과정을 나눴다. oneSpot·twoSpotsClaudle은 흐름(cost.revise.flow)에서 계산한다";
   for (const [k, v] of Object.entries(R)) {
@@ -451,25 +409,11 @@ export function loadValues(root = ROOT) {
   add("templates.count.ko", ko(vals.get("templates.count").value), "templates/prokit-next-* 수", "템플릿 수의 한글 수 관형사");
   same("prokit.skills.count", (t) => readdirSync(tpl(t, "files", ".agents", "skills")).filter((n) => n.startsWith("prokit-")).length, "templates/*/files/.agents/skills/prokit-* 수", "프로젝트 스킬(prokit-*) 수");
   add("prokit.skills.count.ko", ko(vals.get("prokit.skills.count").value), "templates/*/files/.agents/skills/prokit-* 수", "프로젝트 스킬 수의 한글 수 관형사");
-  same("prokit.agents.count", (t) => readdirSync(tpl(t, "files", ".claude", "agents")).filter((n) => n.endsWith(".md")).length, "templates/*/files/.claude/agents/*.md 수", "구현 수행·전문 리뷰·최종 리뷰·정밀 분석 에이전트 수");
-  const cases = (t) => JSON.parse(readFileSync(tpl(t, "files", "scripts", "dev-cycle.mjs"), "utf8").match(/export const CASES = (\[[^\]]*\])/)[1]);
-  same("devCycle.cases.count", (t) => cases(t).length, "templates/*/files/scripts/dev-cycle.mjs CASES", "dev-cycle 케이스 수");
-  add("devCycle.cases.count.ko", ko(vals.get("devCycle.cases.count").value), "templates/*/files/scripts/dev-cycle.mjs CASES", "dev-cycle 케이스 수의 한글 수 관형사");
-  same("devCycle.cases.list", (t) => cases(t).join(", "), "templates/*/files/scripts/dev-cycle.mjs CASES", "dev-cycle 케이스 목록");
-  // 이어지는 글자는 A\~F처럼 묶고 구간 사이는 ·로 잇는다(G가 없다). ~가 한 항목에 둘이면 취소선이 되므로 \~
-  const runsOf = (list) => {
-    const out = [];
-    for (const c of list) {
-      const last = out.at(-1);
-      if (last && last.at(-1).charCodeAt(0) + 1 === c.charCodeAt(0)) last.push(c);
-      else out.push([c]);
-    }
-    return out;
-  };
-  same("devCycle.cases.range", (t) => runsOf(cases(t)).map((r) => (r.length > 1 ? `${r[0]}\\~${r.at(-1)}` : r[0])).join("·"), "templates/*/files/scripts/dev-cycle.mjs CASES", "dev-cycle 케이스를 이어지는 구간으로 묶은 글");
-  const ui = (t) => JSON.parse(readFileSync(tpl(t, "files", ".dev-cycle.json"), "utf8")).ui;
-  same("devCycle.ui.auditMin", (t) => ui(t).auditMin, "templates/*/files/.dev-cycle.json ui.auditMin", "화면 작업 audit 점수 하한(20점 만점)");
-  same("devCycle.ui.a11yMin", (t) => ui(t).a11yMin, "templates/*/files/.dev-cycle.json ui.a11yMin", "화면 작업 접근성 점수 하한(4점 만점)");
+  same("prokit.agents.count", (t) => readdirSync(tpl(t, "files", ".claude", "agents")).filter((n) => n.endsWith(".md")).length, "templates/*/files/.claude/agents/*.md 수", "프로킷 에이전트(reviewer·tester·designer·analyzer) 수");
+  // 남의 눈을 부르는 줄 수(러너의 기본값). 문서는 이 값으로 쓴다
+  const eyes = (t) => readFileSync(tpl(t, "files", "scripts", "dev-cycle", "core.mjs"), "utf8").match(/eyes: \{ review: (\d+), look: (\d+), design: (\d+) \}/);
+  for (const [i, [name, desc]] of [["review", "reviewer를 부르는 코드 줄 수(이보다 많으면). 본 뒤에 고친 줄이 이 수 이하이고 위험하지 않으면 다시 부르지 않는다"], ["look", "서버나 위험한 줄이 없을 때 tester를 부르는 모양 줄 수"], ["design", "새 화면이 아닐 때 designer를 부르는 모양 줄 수"]].entries())
+    same(`devCycle.eyes.${name}`, (t) => eyes(t)[i + 1], "templates/*/files/scripts/dev-cycle/core.mjs DEFAULTS.eyes", desc);
   const manifest = (t) => JSON.parse(readFileSync(tpl(t, "files", "skills.manifest.json"), "utf8")).skills;
   const count = (list) => list.reduce((n, s) => n + s.skills.length, 0);
   for (const t of T)
@@ -698,20 +642,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     changed.push([LIST, listOut]);
   }
 
+  const errors = issues.filter((i) => i.want === undefined);
+  const show = (i) => `${i.file}:${i.line}  ${i.key}  ${i.want === undefined ? `채울 수 없음: ${i.cur}` : `지금 ${JSON.stringify(i.cur)} → 정본 ${JSON.stringify(i.want)}`}`;
   if (mode === "--list") {
     for (const [k, v] of vals) console.log([k, v.value, v.src, uses.get(k) ?? 0].join("\t"));
     for (const [name] of blocks) console.log([`b:${name}`, "(글 묶음)", `docs/blocks/${name}.md`, uses.get(`b:${name}`) ?? 0].join("\t"));
-    process.exit(0);
-  }
-  const errors = issues.filter((i) => i.want === undefined);
-  const show = (i) => `${i.file}:${i.line}  ${i.key}  ${i.want === undefined ? `채울 수 없음: ${i.cur}` : `지금 ${JSON.stringify(i.cur)} → 정본 ${JSON.stringify(i.want)}`}`;
-  if (mode === "--check") {
+  } else if (mode === "--check") {
     for (const i of issues) console.log(show(i));
     if (issues.length) {
       console.log(`어긋난 곳 ${issues.length}개. node scripts/doc-values.mjs로 채운다(모르는 키는 정본에 더하거나 표시를 고친다)`);
-      process.exit(1);
-    }
-    console.log("문서 값과 묶음이 정본과 같다");
+      // process.exit은 파이프로 받는 긴 출력을 자른다
+      process.exitCode = 1;
+    } else console.log("문서 값과 묶음이 정본과 같다");
   } else if (errors.length) {
     for (const i of errors) console.error(show(i));
     console.error("채울 수 없는 표시가 있어 아무 파일도 바꾸지 않았다");

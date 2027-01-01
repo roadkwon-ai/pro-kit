@@ -1,106 +1,70 @@
 # UI/UX 흐름
 
-> 한눈에: 화면은 `prokit-ui` 스킬이 맡아요. 코드를 쓰기 전에 서비스를 파악하고, 어울리는 디자인 스타일을 추천받아 고른 뒤 화면 설계를 확인받아요. 만든 뒤에는 모든 링크와 버튼을 눌러 보고 디자인 검사를 해요.
+> 한눈에: 새 화면과 리디자인은 `prokit-ui` 스킬로 해요. 먼저 서비스에 어울리는 디자인 방향을 한 번 정하고, 페이지와 상태를 한 쪽에 적은 뒤, 만들어서 찍어 보고 고쳐요. **간격 하나, 문구 하나를 고치는 일은 이 순서를 거치지 않고 바로 해요.**
 
 ## 내가 답해야 하는 것
 
-화면은 에이전트가 만들지만, 사용자가 정할 일이 세 번 있어요.
-
-| 때 | 에이전트가 묻는 것(예시) | 사용자가 하는 일 |
+| 때 | 에이전트가 묻는 것(예시) | 내가 하는 일 |
 |---|---|---|
-| 스타일 선택 | “스타일 후보 1\~3위예요. 어느 쪽으로 할까요? 대표 색은 원본으로 할까요, 제품 색으로 바꿀까요?” | 미리 보기 주소를 열어 보고 하나를 골라요. 마음에 드는 서비스가 있으면 “토스처럼”처럼 말해도 돼요 |
-| 화면 설계 확인 | “사이트맵과 화면 설계예요. 이대로 만들까요?” | 화면 목록, 링크와 버튼이 이어지는 곳, 문구를 읽고 빠진 것을 알려 줘요 |
-| 화면 확인 | “화면을 만들고 점수를 확인했어요. 직접 보고 알려 주세요” | 개발 서버(`pnpm dev:web`)로 직접 눌러 보고, 고칠 곳을 말하거나 “좋아”라고 해요 |
+| 첫 화면이나 리디자인을 시작할 때 | “스타일 후보 1\~3위예요. 어느 쪽으로 할까요? 이름과 첫 문장 후보도 봐 주세요” | 미리 보기 주소를 열어 보고 하나를 골라요. “토스처럼”이나 “알아서 해줘”라고 해도 돼요 |
+| 다 만든 뒤 | “이 순서로 눌러 보세요” | 개발 서버에서 직접 눌러 보고, 고칠 곳을 말하거나 “좋아”라고 해요 |
 
 > [!IMPORTANT]
-> 답하기 전에는 에이전트가 코드를 쓰지 않아요.
+> 방향을 물을 때는 답하기 전에 코드를 쓰지 않아요. 이미 정한 디자인으로 화면을 더하는 일은 묻지 않고 끝까지 만들어요.
 
-기존 프로젝트를 들였다면 스타일을 고르기 전에 한 가지가 더 있어요. “지금 디자인을 그대로 이어 갈까요, 다른 스타일로 리디자인할까요?”예요. 아래 “기존 프로젝트의 디자인 방향”에서 설명해요. 용어가 낯설면 [처음 보는 용어](../../tutorials/reference/glossary.md#디자인)를 보세요. <!-- edition:pro -->
+용어가 낯설면 [처음 보는 용어](../../tutorials/reference/glossary.md#디자인)를 보세요.
+
+## 어느 일인지 먼저 정해요
+
+| 요청 | 하는 일 |
+|---|---|
+| 있는 화면에서 간격, 문구, 상태, 부품 하나를 고쳐요 | 바로 고치고 확인해요 |
+| 이미 정한 디자인으로 새 화면을 만들어요 | 아래 2단계부터 끝까지 해요 |
+| 첫 화면이거나 모양을 새로 바꿔요 | 1단계부터 해요. 방향을 한 번 물어요 |
+| 완성 팩으로 시작해요 | `prokit-pack-use`가 복원한 화면을 기준으로 삼아요([완성팩 활용과 담당 구분](preset-publication.md)) |
+| 평가만 부탁해요 | 코드를 고치지 않고, 찍고 잰 뒤 `prokit-designer`의 지적을 보고해요 |
 
 ## 흐름
 
-고른 UI 스킬([impeccable](https://github.com/pbakaus/impeccable) 또는 [hallmark](https://github.com/Nutlope/hallmark). 하나도 고르지 않으면 기본 AI)의 단계를 따라 기획(`PRODUCT.md`), 디자인 값 정하기(`DESIGN.md`), 화면 설계, 구현, 리뷰, 마감 순서로 진행해요. UI 스킬은 설치할 때 고르고(기록이 없으면 impeccable), 둘 이상이면 첫 값이 주 UI 스킬이에요. 스킬마다 단계에서 쓰는 명령과 기록은 `prokit-ui`의 `references/<이름>-map.md` 한 파일에 있고, 대조표의 디자인 리뷰·감사 행도 주 UI 스킬의 지도를 가리켜요. 고르는 법은 [UI 스킬](../skills/brains.md#ui-스킬)에 있어요.
-
-<!-- b:ui-flow-diagram -->
 ```mermaid
 ---
 config:
   flowchart:
-    wrappingWidth: 230
+    wrappingWidth: 220
 ---
 flowchart TB
   accTitle: 화면 작업 순서
-  accDescr: 첫 화면이나 리디자인 요청에서 시작해 기획, 한 번에 묻기, DESIGN.md 받기, 시각 자산, 구현, 실행 확인, 리뷰, 다듬기, DESIGN.md 기록, 사용자 확인을 거쳐 dev-cycle audit과 close로 끝나요.
-  R["첫 화면·리디자인 요청<br/>리디자인이면<br/>지금 화면 진단"] --> I["기획<br/>PRODUCT.md<br/>주 UI 스킬의 인터뷰"]
-  I --> Q["한 번에 묻기<br/>카탈로그 3곳에서 스타일 1~3위<br/>주 UI 스킬로 정하기<br/>(hallmark는 테마 배정)<br/>방향 보조(설치했을 때)<br/>대표 색 · 이름·헤드라인 후보<br/>사이트맵 · 화면 설계<br/>(브리프의 보조: 줄)"]
-  Q --> D["DESIGN.md 받기<br/>curl · agent-browser<br/>명세 lint"]
-  D --> A["시각 자산<br/>서체 파일 받기 · 자체 호스팅<br/>이미지를 그릴 수 있으면<br/>comp 3장 · plate 이미지"]
-  A --> C["구현<br/>(prokit-ui-builder)<br/>토큰 → globals.css<br/>shadcn · 바닥 규칙 · 모션<br/>보조 스킬은 위임 지시의<br/>경로로 읽기"]
-  C --> X["실행 확인<br/>(prokit-runtime-checker)<br/>스크린샷 · 오류 0<br/>링크·버튼 전부 누르기"]
-  X --> V["리뷰(메인 세션)<br/>주 UI 스킬의 리뷰 · 감사<br/>보조: 줄의 보조와<br/>검수 보조의 리뷰<br/>코드 검사<br/>prokit-reviewer(ui)"]
-  V --> P["다듬기 · 재확인<br/>impeccable이면<br/>audit 16/20 · 접근성 3/4"]
-  P --> M["DESIGN.md 기록<br/>merge · diff"]
-  M --> U["사용자 확인"]
-  U --> AU["dev-cycle audit · close<br/>리뷰 기록 · 보조 결과<br/>읽은 스킬 대조"]
-```
-<!-- /b -->
-
-| 단계 | 에이전트가 하는 일 | 남는 것 | 사용자가 하는 일 |
-|---|---|---|---|
-| 기획 (프로젝트당 1회) | 주 UI 스킬의 기획 단계(impeccable은 `init` 인터뷰)로 서비스를 파악해요 | `PRODUCT.md` | 질문에 답하기 |
-| 시각 방향 (첫 화면, 리디자인) | 리디자인이면 지금 화면을 찍어 진단(impeccable은 critique)하고 버릴 것을 적어요. 카탈로그 1\~3위와 “직접 정하기”를 추천하고(hallmark는 테마 배정 셋을 내요. 방향을 정하는 화면 디자인 보조가 있으면 그 방향도), 고른 스타일의 원문을 받아 스펙 검사기(lint)로 확인해요 | `DESIGN.md` | 스타일과 대표 색 고르기 |
-| 설계 (화면마다) | 사이트맵에 링크와 버튼이 이어지는 곳을 모두 적고, 주 UI 스킬의 설계 단계(impeccable은 `shape`)로 화면마다 상호작용, 서체, 이미지, 아이콘, 모션 계획을 세워요. 이름이나 헤드라인을 새로 정하면 비슷한 서비스를 조사해 후보 3\~4개를 내요 | `docs/briefs/site-map.md`, `docs/briefs/<화면>.md` | 화면 설계 확인, 이름·문구 고르기 |
-| 시각 자산 (화면마다) | 서체 파일을 받아 프로젝트에 직접 넣어요. 이미지를 그릴 수 있으면 방향 comp 3장을 그리고, 고른 comp에 맞춰 사진·일러스트(plate)를 만들어요 | `apps/web/src/fonts/`, `apps/web/public/images/`, `.impeccable/mocks/`(impeccable) | comp 고르기 |
-| 개발 | 화면 코드는 `prokit-ui-builder`가 써요. 디자인 토큰을 `globals.css`의 shadcn 변수로 옮기고 컴포넌트를 조합해 화면을 만들어요. 그 화면에 쓰는 화면 디자인 보조가 있으면 메인 세션이 위임 지시에 그 보조 스킬의 경로를 넣어 `prokit-ui-builder`가 읽게 해요 | 코드 | |
-| 리뷰 | `prokit-runtime-checker`가 스크린샷을 찍고 모든 링크·버튼을 눌러요(404, “준비 중”, 반응 없는 버튼이 없어야 해요). 주 UI 스킬의 리뷰와 감사는 메인 세션이 해요(impeccable은 `critique`·`audit`, hallmark는 `sloplint`와 마감 리뷰, UI 스킬이 없으면 게슈탈트 점검). 코드의 `web-design-guidelines` 검사는 `prokit-reviewer`(ui)가 해요. 브리프의 `보조:` 줄에 적은 화면 디자인 보조와 설치한 검수 보조(`visual-critique`, `ui-design`. impeccable이 주 UI 스킬이면 `visual-critique`는 요청할 때만)의 리뷰도 메인 세션이 이어서 해요 | 점수나 판정(기본 AI는 `게슈탈트 위반 N`), 위반 목록, 리뷰 기록(impeccable은 `.impeccable/critique/…md`, 기록 파일을 남기지 않는 스킬은 `tasks/evidence/ui-review-<시각>.md`), 감사 보고서(`tasks/evidence/ui-audit-<시각>.md`) | |
-| 마감 | 다듬기(impeccable은 `polish`, 마무리 손질). 고칠 것을 한 번에 모아 `prokit-ui-builder`가 적용하고, 재확인은 1회 | 통과 점수나 판정 | 기준에 못 미치면 더 다듬을지 결정 |
-| 기록 | 정본 갱신(impeccable은 `document` merge, 기존 파일에 합치기), lint, diff | 갱신한 `DESIGN.md` | 덮어쓰기 전 확인 |
-
-스타일 선택, 이름·문구 후보, 화면 설계 확인은 한 번에 물어요. 사용자 답을 받기 전에는 코드를 쓰지 않아요.
-
-완성 프리셋 팩이 있으면 이 흐름 대신 `prokit-pack-use`가 복원한 화면을 기준으로 삼아요. 팩의 `PRODUCT.md`, `DESIGN.md`, 사이트맵이 있으면 기획과 스타일 고르기, 브리프 확인을 되풀이하지 않고 바꿀 범위만 기록해요([완성팩 활용과 담당 구분](preset-publication.md)).
-
-## 구조
-
-`prokit-ui`는 순서와 규칙, 통과 기준만 정하고, 단계마다 무엇을 할지는 세 갈래의 참고 파일에서 읽어요. 메인 세션은 이 파일들로 화면 일을 정해 전문 에이전트에 맡기고, 모든 결과는 대조표 증거로 모여 `dev-cycle audit`이 확인해요. 점선 테두리는 설치했을 때만 쓰는 선택이에요.
-
-```mermaid
----
-config:
-  flowchart:
-    wrappingWidth: 240
----
-flowchart TB
-  accTitle: 화면 단계의 연결
-  accDescr: 대조표의 케이스 B에서 prokit-ui로, 다시 세 갈래의 참고 파일과 메인 세션을 거쳐 전문 에이전트 셋으로 이어지고 증거와 audit으로 끝나요. 보조 guide는 설치했을 때만 쓰는 점선이에요.
-  DC["prokit-dev-cycle<br/>케이스 B 대조표"] --> UI["prokit-ui<br/>순서 · 규칙<br/>통과 기준"]
-  UI --> REF
-  subgraph REF["세 갈래의 참고 파일"]
-    MAP["주 UI 스킬 지도<br/>impeccable · hallmark<br/>기본 AI"]
-    FLOW["design-flow<br/>카탈로그 · 사이트맵<br/>자산 · DESIGN.md 검사"]
-    ADD["보조 guide<br/>설치한 화면 디자인<br/>보조"]
-    MAP ~~~ FLOW ~~~ ADD
-  end
-  REF --> MAIN["메인 세션<br/>기획 · 시각 방향<br/>브리프 · 리뷰·감사<br/>마감 판단"]
-  MAIN --> AGS
-  subgraph AGS["전문 에이전트"]
-    B["prokit-ui-builder<br/>화면 코드"]
-    RC["prokit-runtime-checker<br/>스크린샷 · 링크·버튼"]
-    RV["prokit-reviewer(ui)<br/>web-design-guidelines"]
-    B ~~~ RC ~~~ RV
-  end
-  AGS --> EV["대조표 증거<br/>tasks/evidence/"]
-  EV --> AU["dev-cycle audit<br/>기록 파일 · 결과<br/>읽은 스킬 대조"]
-  classDef opt stroke-dasharray: 5 5
-  class ADD opt
+  accDescr: 방향을 정하고, 지도와 브리프를 쓰고, 서체와 이미지를 준비하고, 메인 에이전트가 직접 만들어요. check가 화면을 찍고 재면 직접 보고 고친 뒤, 크거나 새로우면 tester와 designer가 함께 봐요. 지적은 한 번에 고치고 내가 확인해요. 점선은 필요할 때만 가는 길이에요.
+  A["1. 방향<br/>PRODUCT.md · DESIGN.md<br/>첫 화면과 리디자인만"] --> B["2. 지도와 브리프<br/>docs/briefs/"]
+  B --> C["3. 재료<br/>서체 · 이미지"]
+  C --> D["4. 만들기<br/>메인 에이전트가 직접"]
+  D --> E["5. check<br/>다섯 폭 · 밝게 어둡게<br/>로그인 전후로 찍고 재요"]
+  E --> F["사진을 직접 보고<br/>한 번 고쳐요"]
+  F -.->|"화면이 새롭거나<br/>크게 바뀌면"| G["tester · designer"]
+  G -.->|"지적을 한 번에"| D
+  F --> H["내가 확인"]
 ```
 
-| 파일 | 하는 일 |
+| 단계 | 에이전트가 하는 일 | 남는 것 |
+|---|---|---|
+| 1. 방향 | 제품을 파악하고(있는 PRD와 요청에서 먼저 찾아요), 카탈로그에서 스타일 1\~3위를 내요. 고른 스타일의 원문을 받아 명세 검사를 해요 | `PRODUCT.md`, `DESIGN.md`, `globals.css`의 토큰 |
+| 2. 지도와 브리프 | 페이지마다 목적과 나가는 길을, 화면마다 내용과 순서, 상태, 상호작용, 문구를 적어요 | `docs/briefs/site-map.md`, `docs/briefs/<화면>.md` |
+| 3. 재료 | 서체 파일을 받아 프로젝트에 넣고, 사진과 일러스트가 필요하면 그려요 | `apps/web/src/fonts/`, `apps/web/public/images/` |
+| 4. 만들기 | 가장 중요한 부분부터 만들고, 불러오는 중·비었음·오류·로그인 필요를 처음부터 함께 만들어요 | 코드 |
+| 5. 보고 고치기 | `pnpm dev-cycle check --url /화면`으로 찍고 재요. 1440px과 390px 사진을 직접 열어 보고 한 번 고쳐요 | `.prokit/screens/` |
+| 6. 정본 맞추기 | 새로 생긴 토큰과 부품을 `DESIGN.md`에 더해요 | 갱신한 `DESIGN.md` |
+
+## 화면을 어떻게 확인하나
+
+| 누가 | 보는 것 |
 |---|---|
-| `prokit-ui`의 `SKILL.md` | 새 작업과 좁은 개선을 가르고, 단계 순서, 지키는 규칙, 통과 기준, 일을 맡는 에이전트를 정해요 |
-| 주 UI 스킬 지도(`references/<이름>-map.md`) | 고른 UI 스킬이 단계마다 쓰는 명령, 남기는 기록, 통과 기준, 대조표 행마다 증거 예시를 적어요. 주 UI 스킬의 지도 하나만 따라요 |
-| `references/design-flow.md` | UI 스킬과 상관없이 따르는 절차예요. 디자인 카탈로그, 리디자인, 사이트맵과 상호작용, 이름과 문구, 시각 자산, `DESIGN.md` 검사가 있어요 |
-| 화면 디자인 보조 guide(`references/addon-<묶음>.md`, `taste.md`) | 설치한 보조가 어느 단계에서 무엇을 더하고 결과를 어떤 문구로 남기는지 적어요. 그 화면에 쓰는 보조는 브리프의 `보조:` 줄에 적고, 설치한 검수 보조는 화면마다 넣어요 |
+| `check` | 가로 넘침, 글자 대비, 누르는 크기, 이름 없는 버튼, 끊긴 링크, 콘솔 오류, 주 UI 스킬의 자동 검사. 고칠 수 있는 것은 통과할 때까지 에이전트가 고쳐요 |
+| 만든 에이전트 | 찍은 사진을 열어 보고 어색한 곳을 한 번 고쳐요 |
+| `prokit-tester` | 사용자처럼 눌러 보는 시나리오. 두 번 누르기, 다른 탭에서 로그아웃하기, 키보드만 쓰기 |
+| `prokit-designer` | 사진으로만 봐요. 무엇이 먼저 보이는지, 묶음이 읽히는지, `DESIGN.md`와 어울리는지, 320px에서 깨지는지. 자동 검사 결과는 알려 주지 않아서 눈이 흐려지지 않아요 |
+| 나 | 직접 눌러 봐요 |
+
+다른 에이전트는 화면이 새롭거나 크게 바뀌었을 때만 불러요([글쓴이 하나와 남의 눈](../concepts/agent-roles.md)). 점수를 매겨 기준을 넘길 때까지 되풀이하지 않아요. 지적을 한 번에 고치고, 남은 것은 보고해요.
 
 <!-- edition:pro -->
 ## 기존 프로젝트의 디자인 방향
@@ -109,7 +73,7 @@ flowchart TB
 
 | 답 | 이어지는 일 |
 |---|---|
-| 기존 디자인 유지 | 스타일 후보를 내지 않아요. `DESIGN.md`가 있으면 그것을 따르고, 없으면 기존 디자인(운영 화면의 토큰과 컴포넌트, 디자인 시스템 문서, 프로토타입)으로 만들어요([DESIGN.md](design-md.md#기존-디자인으로-만들기)). 초기 프로젝트와 전환은 첫 구현 행에서 토큰을 `packages/ui`의 `globals.css`로 옮기고, 운영 중인 프로젝트는 기존 토큰 파일을 그대로 원본으로 둬요 |
+| 기존 디자인 유지 | 스타일 후보를 내지 않아요. `DESIGN.md`가 있으면 그것을 따르고, 없으면 기존 디자인(운영 화면의 토큰과 컴포넌트, 디자인 시스템 문서, 프로토타입)으로 만들어요([DESIGN.md](design-md.md#기존-디자인으로-만들기)). 초기 프로젝트와 전환은 첫 화면을 만들 때 토큰을 `packages/ui`의 `globals.css`로 옮기고, 운영 중인 프로젝트는 기존 토큰 파일을 그대로 원본으로 둬요 |
 | 리디자인 | 아래 “스타일 추천 1\~3위”의 카탈로그 후보를 내는 기존 리디자인 흐름을 따라요 |
 
 새 프로젝트는 이 질문을 하지 않고 위 흐름 그대로 진행해요.
@@ -128,7 +92,7 @@ flowchart TB
 
 - 화면 유형과 관계없이 세 카탈로그를 모두 봐요. `PRODUCT.md`의 분야, 화면 모드(앱 화면, 랜딩, 문서), 정보 밀도, 어조, UI 언어로 순위를 매겨요.
 - “토스처럼”, “넷플릭스처럼”처럼 브랜드를 지목하면 세 카탈로그 모두에서 그 브랜드를 찾고, 찾은 원문이 1위예요. Refero 분류 페이지에는 일부 스타일만 실리고 분류 이름이 실제 화면 성격과 다를 수 있어요(넷플릭스는 “에디토리얼” 분류에만 있어요). 그래서 분류에 없으면 웹 검색(`site:styles.refero.design <브랜드>`)으로 찾아요. 같은 브랜드의 스타일이 여럿이면 모두 후보로 두고, 세 곳 모두 없으면 “카탈로그에 없음”이라고 알린 뒤 같은 분야 후보를 내요.
-- 후보마다 카탈로그 이름, 이유 한 줄, 미리 보기 주소를 붙여요. “카탈로그 없이 주 UI 스킬로 정하기”도 선택지에 넣어요(hallmark는 테마 배정 셋, UI 스킬이 없으면 “카탈로그 없이 직접 정하기”). 방향을 정하는 화면 디자인 보조를 설치했으면 그 선택지도 넣어요(`taste`는 “taste-skill로 방향 뽑기”, `tastemaker`는 “레퍼런스로 스타일 고정”, `web-design-engineer`는 지목한 스타일 레시피). 고르면 그 보조의 방향으로 화면 설계를 쓰고 브리프의 `보조:` 줄에 적어요. 고르지 않은 화면에는 쓰지 않고, 주 UI 스킬의 리뷰·감사와 통과 기준은 그대로예요([화면 디자인 보조](../skills/brains.md#화면-디자인-보조)). 대표 색은 원본을 쓸지 제품 색으로 바꿀지도 물어요.
+- 후보마다 카탈로그 이름, 이유 한 줄, 미리 보기 주소를 붙여요. “카탈로그 없이 주 UI 스킬로 정하기”도 선택지에 넣어요. 방향을 정하는 화면 디자인 보조를 설치했으면 그 선택지도 함께 나와요([화면 디자인 보조](../skills/brains.md#화면-디자인-보조)). 대표 색을 원본대로 쓸지 제품 색으로 바꿀지도 물어요.
 - 고른 원문의 값은 그대로 두고, 이름은 제품명으로 바꿔요. 같은 업종이면 원래 브랜드와 헷갈리지 않도록 제품 색을 권해요.
 
 > [!WARNING]
@@ -136,176 +100,52 @@ flowchart TB
 
 ## 자세히
 
-### 새 작업과 좁은 개선
-
-`prokit-ui`는 요청이 어느 쪽인지 먼저 정해요.
-
-- **새 작업**: 새 화면, 새 흐름, 리디자인처럼 화면 전체의 모양을 바꾸는 요청이에요. 화면 설계를 확정하기 전에는 코드를 쓰지 않아요.
-- **좁은 개선**: 기존 화면의 구성은 그대로 두고 간격, 문구, 상태 하나를 고치는 요청이에요. 화면 설계 없이 진행하고 대조표에 `N/A: 좁은 개선(버튼 간격)`처럼 적어요. 애매하면 새 작업으로 봐요.
-
 ### 지키는 규칙
 
-- **모든 링크와 버튼이 동작해요**: 실제 페이지나 실제 동작(모달, 드로어, 상태 바꾸기, 복사, 폼 제출 뒤 완료 화면)으로 이어져요. 404, “준비 중”, `#`만 걸린 링크는 두지 않아요.
-- **토큰만 써요**: 색, 간격, 반경, 그림자는 토큰으로만 쓰고 색 코드(hex)나 임의 Tailwind 값(`bg-[#123456]`)을 새로 넣지 않아요.
-- **통과 기준**: 주 UI 스킬의 기준을 따라요. impeccable을 골랐다면 critique의 P0·P1은 해결하거나 사유를 적어요. audit 총점은 <!-- v:devCycle.ui.auditMin -->16<!-- /v -->/20 이상, 접근성 점수는 <!-- v:devCycle.ui.a11yMin -->3<!-- /v -->/4 이상이에요(`.dev-cycle.json`의 `ui.auditMin`, `ui.a11yMin`). hallmark를 골랐다면 sloplint FAIL이 0건이고, REFLEX는 고치거나 사유를 적어 보류하고, 마감 리뷰가 `ship`(`fix`면 고친 뒤 다시 확인)이어야 해요. UI 스킬이 없으면 게슈탈트 필수 3문항이 모두 “예”여야 하고, 게슈탈트 위반은 고치거나 사유를 적어요. 점수 기준은 impeccable에만 써요. 어느 쪽이든 `web-design-guidelines` 위반은 고치거나 사유를 적어요. 못 미치면 완료로 보고하지 않고 더 다듬을지 물어요. 점수만 적어서는 안 되고, 이번 라운드에 실행해 남긴 리뷰 기록 파일과 감사 보고서가 있어야 해요. 파일이 없거나 결과가 다르면 `dev-cycle audit`이 거절해요.
-- **hallmark의 화면 검사**: 화면을 찍는 검사(`sloplint --render`)는 Chrome과 `puppeteer-core`가 있어야 돌아요. `puppeteer-core`는 전역에 두거나, 프로젝트 밖 폴더에 받고 `HALLMARK_PUPPETEER`로 가리켜요. 둘 다 없으면 정적 검사만 돌고, 그 결과를 render 통과로 적지 않아요. Better-T-Stack의 shadcn 기본 `.dark` 블록이 FAIL로 잡히므로, 같은 명령을 기준 커밋에도 돌려 이번 변경에서 새로 생긴 FAIL이 0건이면 통과로 봐요.
-- **hallmark가 남기는 파일**: `.hallmark/log.json`(다음 테마 배정이 같은 조합을 피하게 하는 기록), `.hallmark/salt`, `.hallmark/.gitignore`는 커밋해요. `.hallmark/shots/`와 `.hallmark/preflight.json`은 커밋하지 않아요.
-- **한글 제목은 어절 단위로 줄을 바꿔요**: 페이지·섹션·카드 제목에 `word-break: keep-all`(Tailwind `break-keep`)을 줘요. 없으면 “시계 대 / 신”처럼 낱말 중간에서 끊겨요. 데스크톱과 모바일 스크린샷에서 확인하고, 빠졌으면 `prokit-reviewer`(ui)가 타이포그래피 위반으로 적어요.
-- **스크린샷은 열어 본 것만 증거예요**: `prokit-runtime-checker`는 이미지로 열어 본 스크린샷만 증거로 적고, 열지 않은 것은 “열지 않음”으로 따로 적어요. 증거에 적은 스크린샷을 아무도 열어 보지 않았으면 `dev-cycle audit`이 경고해요(막지는 않아요).
-- **편집 중 자동 검사**: impeccable을 골랐다면 프로젝트 루트에서 `.agents/skills/impeccable/scripts/impeccable hooks on`을 실행해 켜 두면(스킬 호출로 켜지 않아요) UI 파일을 고칠 때마다 detector가 결과를 알려 줘요. Antigravity에서는 이 훅이 돌지 않아서 화면을 고친 뒤 critique의 detector로 확인해요. hallmark의 편집 훅은 쓰지 않아요. 설치기가 기기마다 다른 절대 경로를 공유 설정 `.claude/settings.json`에 쓰기 때문이에요.
+- **모든 링크와 버튼이 동작해요**: 실제 페이지나 실제 동작으로 이어져요. 404, “준비 중”, `#`만 걸린 링크는 두지 않아요. 끊긴 링크는 `check`가 찾아요.
+- **토큰만 써요**: 색, 간격, 반경, 그림자는 토큰으로만 쓰고 색 코드(hex)나 임의 Tailwind 값을 새로 넣지 않아요.
+- **한글 제목은 어절 단위로 줄을 바꿔요**: 제목에 `break-keep`을 줘요. 없으면 “시계 대 / 신”처럼 낱말 중간에서 끊겨요.
+- **사진 자리를 흉내 내지 않아요**: 이미지가 필요한 자리를 CSS 도형이나 이모지로 채우지 않아요.
 
-### 화면 일을 나눠 맡아요
+### UI 스킬마다 하는 일
 
-메인 세션은 화면 일을 정하고 맡기고 검수해요. 화면 코드를 직접 고치지 않아요([위임 에이전트와 리뷰 에이전트](../concepts/agent-roles.md)).
+순서는 어느 UI 스킬이든 같고, 방향을 정하는 법과 만드는 기준, 자동 검사가 달라요.
 
-| 일 | 맡는 쪽 |
-|---|---|
-| 기획, 시각 방향, 화면 설계, 주 UI 스킬의 리뷰·감사, 마감 판단 | 메인 세션. 리뷰·감사는 서브에이전트 안에서 하지 않아요 |
-| 화면 코드 쓰기와 고치기 | `prokit-ui-builder`. `shadcn`, `vercel-react-best-practices` 같은 공식 스킬을 읽고 구현한 뒤 읽은 스킬을 보고해요 |
-| 실행 확인, 스크린샷, 링크·버튼 누르기 | `prokit-runtime-checker`. 코드는 고치지 않아요 |
-| 코드의 `web-design-guidelines` 검사 | `prokit-reviewer`(ui). 위반마다 `file:line`을 적어요 |
-
-### UI 스킬이 여럿이거나 바뀔 때
-
-- **여럿 고르면**: 첫 값이 주 UI 스킬이에요. 두 번째 이후 스킬은 사용자가 그 화면에 지목했을 때만 쓰고(“hallmark로”, “impeccable로”), 그 화면의 단계와 증거도 주 UI 스킬의 지도를 따라요. 지목한 스킬의 검사는 더하는 검사이지 주 UI 스킬의 검사를 대신하지 않아요.
-- **중간에 바꾸기**: “UI 스킬을 hallmark로 바꿔줘”처럼 말하면 `prokit-skills-manage`가 `pnpm skills:setup --ui-skill <이름>`으로 바꿔요([바꾸기](../skills/brains.md#바꾸기)). 고르지 않은 UI 스킬은 이 기기의 전역에 설치돼 있어도 쓰지 않아요.
-- **이어지는 것**: `PRODUCT.md`, `DESIGN.md`(스펙 형식), `docs/briefs/`, `globals.css` 토큰은 어느 스킬에도 묶이지 않은 정본이라 그대로 이어져요. 새 스킬로 시각 방향을 다시 고르거나 테마를 다시 배정하지 않고, 사용자가 리디자인을 요청할 때만 다시 정해요. 이전 스킬의 작업 기록(`.impeccable/`, `.hallmark/` 등)은 지우지 않고 새 스킬의 근거로도 쓰지 않아요.
-
-### UI 스킬마다 단계에서 하는 일
-
-단계와 대조표 행은 어느 UI 스킬이든 같고, 단계마다 쓰는 명령과 기록만 달라요. 아래 표는 주 UI 스킬 지도의 요약이에요.
-
-| 단계 | impeccable | hallmark | 기본 AI(`none`) |
+| | impeccable | hallmark | 기본 AI(`none`) |
 |---|---|---|---|
-| 맥락 | `impeccable context` 실행 | 0단계 사전 점검 | `PRODUCT.md`, `DESIGN.md`, `frontend-design` 읽기 |
-| 기획 | `init` 인터뷰 | 1단계 “Ask once”를 기획 질문과 한 번에 | design-flow의 `PRODUCT.md` 질문 |
-| 시각 방향 | 카탈로그 스타일이나 직접 정하기 | 카탈로그 스타일이나 테마 배정(`theme.mjs deal`) | 카탈로그 스타일이나 `frontend-design`의 계획과 검토로 직접 정하기 |
-| 설계 | `shape <기능>` | Shape와 Picks 블록 | 브리프에 목적, 주인공 하나, 의도한 그룹 수 적기 |
-| 리뷰 | `critique`(Design Health 점수, P0\~P3) | `sloplint`와 마감 리뷰(`ship`·`fix` 등) | 게슈탈트 점검(`게슈탈트 위반 N`) |
-| 감사 | `audit`(합계 20점, 접근성 4점)과 `web-design-guidelines` | hallmark `audit`과 `web-design-guidelines` | `web-design-guidelines` |
-| 마감 | `polish` | 바닥 규칙(Floor) 지적 고치기, Reflex는 고치거나 사유 적기 | 간격, 색·모양, 박스, 선 순서로 약한 수단부터 고치기 |
-| 정본 갱신 | `document` merge | 정한 체계를 `DESIGN.md` 명세 형식으로 쓰기 | 계획한 토큰을 `DESIGN.md` 명세 형식으로 쓰기 |
-| 남는 기록 | `.impeccable/critique/`, `tasks/evidence/ui-audit-<시각>.md` | `tasks/evidence/ui-review-<시각>.md`, `ui-audit-<시각>.md`, `.hallmark/` | `tasks/evidence/ui-review-<시각>.md`, `ui-audit-<시각>.md` |
+| 방향 | 카탈로그 스타일이나 직접 정하기 | 카탈로그 스타일이나 테마 배정 | 카탈로그 스타일이나 `frontend-design` |
+| 만드는 기준 | `new-work`, `craft-floor` | 바닥 규칙(The Floor) | `frontend-design`과 게슈탈트 지침 |
+| `check`가 더 돌리는 검사 | `detect`(화면을 열어 AI가 만든 티와 대비를 찾아요) | `sloplint`(코드에서 금지한 꼴을 찾아요) | 없음 |
+| 남는 기록 | `.impeccable/` | `.hallmark/`(`shots/`, `preflight.json`은 커밋하지 않아요) | 없음 |
 
-리뷰와 감사는 어느 쪽이든 메인 세션이 하고, `web-design-guidelines`는 `prokit-reviewer`(ui)가 맡아요. 통과 기준은 위 “지키는 규칙”에 있어요.
+- **여럿 고르면**: 첫 값이 주 UI 스킬이에요. 나머지는 그 화면에 지목했을 때만 써요(“hallmark로 만들어줘”).
+- **중간에 바꾸기**: “UI 스킬을 hallmark로 바꿔줘”라고 하면 `prokit-skills-manage`가 바꿔요([바꾸기](../skills/brains.md#바꾸기)).
+- **이어지는 것**: `PRODUCT.md`, `DESIGN.md`, `docs/briefs/`, `globals.css`의 토큰은 어느 스킬에도 묶이지 않아서 그대로 이어져요. 리디자인을 요청할 때만 방향을 다시 정해요.
 
-**impeccable**: 명령 하나가 단계 하나를 맡고, 리뷰는 점수로 판정해요.
+### 화면 디자인 보조가 더하는 것
 
-```mermaid
----
-config:
-  flowchart:
-    wrappingWidth: 240
----
-flowchart TB
-  accTitle: impeccable 순서
-  accDescr: context와 init으로 시작해 시각 방향, shape, 시각 자산, 개발, critique와 audit, polish, document merge로 이어져요. 점선은 리뷰에서 통과 기준으로 가는 길이에요.
-  C["context<br/>맥락 확인"] --> I["init<br/>PRODUCT.md"]
-  I --> V["시각 방향<br/>use-design-md 또는 직접 정하기"]
-  V --> S["shape<br/>사이트맵 · 브리프"]
-  S --> A["시각 자산<br/>generate-image로 comp · plate"]
-  A --> B["개발(prokit-ui-builder)<br/>new-work · craft-floor"]
-  B --> R["critique · audit<br/>+ web-design-guidelines"]
-  R --> P["polish"]
-  P --> D["document merge<br/>DESIGN.md"]
-  R -.-> G["통과: P0·P1 해결<br/>audit · 접근성 점수<br/>기준 이상"]
-  D ~~~ G
-```
+[화면 디자인 보조](../skills/brains.md#화면-디자인-보조)는 주 UI 스킬에 보태는 선택 묶음이에요. 설치한 것만 쓰고, 방향을 정하는 묶음은 한 화면에 하나만 써요.
 
-**hallmark**: 테마를 한 번 배정하고, 바닥 규칙과 `sloplint`로 지켜요.
+| 묶음 | 종류 | 언제, 무엇을 |
+|---|---|---|
+| `landing` | 방향 | 행동 하나를 이끄는 랜딩의 구조, 헤드라인과 CTA, 섹션 순서 |
+| `tastemaker` | 방향 | 준 레퍼런스에서 색과 간격을 뽑아 고정 |
+| `taste` | 방향 | “taste로”라고 한 화면의 방향 셋 |
+| `web-design-engineer` | 방향·채점 | 지목한 스타일 레시피(“Linear처럼”), 디자이너가 볼 다섯 기준 |
+| `awwwards` | 원칙 | 스크롤과 모션이 중심인 쇼케이스 |
+| `animation` | 모션 | 움직임을 넣거나 고칠 때. 움직여야 하는지부터 물어요 |
+| `visual-critique`, `ui-design` | 검수 | `prokit-designer`가 화면을 볼 때 함께 읽어요 |
 
-```mermaid
----
-config:
-  flowchart:
-    wrappingWidth: 240
----
-flowchart TB
-  accTitle: hallmark 순서
-  accDescr: 사전 점검과 한 번에 묻기로 시작해 시각 방향, Shape, 시각 자산, 개발, 마감 리뷰, Floor 고침, DESIGN.md 명세로 이어져요. 점선은 리뷰에서 통과 기준으로 가는 길이에요.
-  C["0단계 사전 점검"] --> I["Ask once<br/>기획 질문과 한 번에"]
-  I --> V["시각 방향<br/>카탈로그 또는 theme.mjs deal"]
-  V --> S["Shape · Picks 블록<br/>사이트맵 · 브리프"]
-  S --> A["시각 자산<br/>theme.mjs photos · capture.mjs"]
-  A --> B["개발(prokit-ui-builder)<br/>Load · Build · The Floor"]
-  B --> R["sloplint · 마감 리뷰<br/>audit + web-design-guidelines"]
-  R --> P["Floor 고침<br/>Reflex 고침이나 사유"]
-  P --> D["정한 체계를<br/>DESIGN.md 명세로"]
-  R -.-> G["통과: FAIL 0<br/>REFLEX 처리<br/>마감 리뷰 ship"]
-  D ~~~ G
-```
-
-**기본 AI**: 외부 UI 스킬 없이 `frontend-design`과 게슈탈트 지침으로 해요.
-
-```mermaid
----
-config:
-  flowchart:
-    wrappingWidth: 190
----
-flowchart TB
-  accTitle: 기본 AI 순서
-  accDescr: PRODUCT.md와 DESIGN.md를 읽고 질문, 시각 방향, 브리프, 개발, 게슈탈트 점검, 약한 수단부터 고치기, DESIGN.md 명세로 이어져요. 점선은 점검에서 통과 기준으로 가는 길이에요.
-  C["PRODUCT.md<br/>DESIGN.md<br/>frontend-design 읽기"] --> I["PRODUCT.md 질문"]
-  I --> V["시각 방향<br/>카탈로그 또는<br/>계획과 검토로 직접"]
-  V --> S["브리프<br/>목적 · 주인공 하나 · 그룹 수"]
-  S --> B["개발<br/>(prokit-ui-builder)<br/>frontend-design<br/>게슈탈트 지침"]
-  B --> R["게슈탈트 점검<br/>자기 비평<br/>+ web-design-guidelines"]
-  R --> P["약한 수단부터 고치기<br/>간격 → 색·모양<br/>→ 박스 → 선"]
-  P --> D["계획한 토큰을<br/>DESIGN.md 명세로"]
-  R -.-> G["통과: 필수 3문항<br/>모두 예<br/>위반은 고치거나 사유"]
-  D ~~~ G
-```
-
-### 화면 디자인 보조가 더하는 단계
-
-[화면 디자인 보조](../skills/brains.md#화면-디자인-보조)는 주 UI 스킬의 단계에 보태는 선택 묶음이에요. 묶음마다 보태는 단계와 리뷰 결과를 남기는 문구가 정해져 있어요. 아래 도식은 단계마다 어떤 종류의 보조가 붙는지 그렸어요(`+` 뒤가 그 단계에 보태는 보조예요. 종류마다 묶음은 아래 표에 있어요).
-
-```mermaid
----
-config:
-  flowchart:
-    wrappingWidth: 240
----
-flowchart TB
-  accTitle: 보조 스킬 단계
-  accDescr: 시각 방향부터 마감까지 각 단계에 화면 디자인 보조가 더해져요. 점선은 리뷰에서 디자인 리뷰 증거를 거쳐 dev-cycle audit으로 가는 길이에요.
-  V1["시각 방향<br/>+ 방향 보조"] --> V2["설계(브리프)<br/>+ 방향 · 원칙 · 모션 ·<br/>검수(ui-design)"]
-  V2 --> V3["개발<br/>+ 방향 · 원칙 · 모션"]
-  V3 --> V4["리뷰<br/>+ 방향 · 원칙 · 모션 · 검수"]
-  V4 --> V5["마감<br/>+ 모션 · 검수<br/>(visual-critique)"]
-  V4 -.-> E["디자인 리뷰 증거<br/>주 UI 스킬 결과 뒤에<br/>보조 결과<br/>못 했으면 미실행 사유"]
-  V5 ~~~ E
-  E -.-> AU["dev-cycle audit<br/>보조 결과와 읽은 기록 확인"]
-```
-
-표는 묶음마다 보태는 일을 단계별로 적었어요. 빈 칸은 그 단계에서 하는 일이 없다는 뜻이에요.
-
-| 묶음 | 종류 | 시각 방향 | 설계 | 개발 | 리뷰 증거 문구 |
-|---|---|---|---|---|---|
-| `landing` | 방향 | | 페이지 구조, 레이아웃, 헤드라인과 CTA 후보(기획 질문에 전환 인테이크를 더해요) | 섹션 순서와 카피, 검색에 나올 랜딩이면 제목과 설명 | `landing 체크리스트 미충족 N` |
-| `tastemaker` | 방향 | 레퍼런스에서 값을 뽑아 “레퍼런스로 스타일 고정” | 고정한 값과 범위 화면 | 고정한 값을 토큰으로 옮기고 그 규칙대로 | `tastemaker audit HIGH N, MEDIUM N` |
-| `taste` | 방향 | 방향 셋을 뽑아 스타일 선택지로 | 그 서비스에만 있는 것, 섹션마다 주장과 증거, 카피 | 고른 방향의 시트대로 | `taste inspect FAIL 0, WARN N` |
-| `web-design-engineer` | 원칙(레시피는 방향) | 지목한 스타일 레시피(“Linear처럼”) | 화면 읽기와 다섯 다이얼 | 레시피 값을 토큰으로 | `web-design-engineer 철학 N, 위계 N, 완성도 N, 기능성 N, 독창성 N` |
-| `awwwards` | 원칙 | | 모션 서사와 스크롤 계획 | 애니메이션 중에도 CTA를 누를 수 있게, 움직임 줄이기 대응 | `awwwards 거부 목록 걸림 N, 검증 미충족 N` |
-| `animation` | 모션 | | 모션 계획을 “움직여야 하나”로 거르기 | 움직임 줄이기 대응을 처음부터 | `motion 지적 N` |
-| `visual-critique` | 검수 | | | | `visual-critique P1 N, P2 N, P3 N` |
-| `ui-design` | 검수 | | 간격, 타입, 그리드, 색 체계를 새로 정할 때 | | `ui-design 지적 N` |
-
-- 방향 보조는 한 화면에 하나만 써요. 원칙, 모션, 검수 보조는 함께 써요.
-- 보조 결과는 주 UI 스킬의 결과 뒤에 붙여요. 결과가 없으면 `<보조> 미실행: 사유`를 적어요. 둘 다 없거나, 결과를 적었는데 이번 라운드에 그 보조 스킬을 읽은 기록이 없으면 audit이 막아요.
-- 묶음마다 자세한 단계는 템플릿 `prokit-ui`의 `references/addon-<묶음>.md`(taste는 `taste.md`)에 있어요. 추천 조합은 [선택 스킬 묶음](../skills/optional-bundles.md#화면-디자인-보조-조합)에 있어요.
+추천 조합은 [선택 스킬 묶음](../skills/optional-bundles.md#화면-디자인-보조-조합)에 있어요.
 
 ### 이미지 그리기
 
-사용자 요청이나 승인된 화면 설계에 생성 이미지가 있으면 실제로 생성해 화면에 연결하고 출처·검수 증거를 남겨요. 수행자에 도구가 없으면 코디네이터가 접근 가능한 이미지 도구로 위임해요. 에이전트가 마음대로 “SVG로 충분하다”고 정해서 사용자 승인을 대신하지 않아요.
-
-그리는 길은 이 순서로 골라요.
+요청이나 브리프에 사진과 일러스트가 있으면 실제로 그려서 화면에 넣어요. 그리는 길은 이 순서로 골라요.
 
 1. 에이전트 자체 이미지 도구(Codex `image_gen`, Antigravity `generate_image`, Grok Build `image_gen`)
 2. impeccable을 골랐고 `OPENAI_API_KEY`가 있으면 impeccable `generate-image`. 비용은 사용자의 OpenAI API 계정에 청구돼요
 3. ChatGPT 계정으로 Codex CLI에 로그인했으면 `gpt-image` 스킬. ChatGPT 요금제 사용량을 써요
-4. 모두 없으면 배치도로 구성을 골라요. 사진 자리를 도형이나 이모지로 흉내 내지 않아요
+4. 모두 없으면 이미지 없이도 서는 구성으로 만들고, 받을 이미지를 보고에 적어요. 사진 자리를 도형이나 이모지로 흉내 내지 않아요
 
 키는 프로젝트나 작업 폴더의 `.env`에 두면 Claude Code 세션을 열 때 훅이 불러와요. 준비 방법은 [비용과 키](../../tutorials/reference/costs-and-keys.md#이미지-그리기)에 있어요.
 
@@ -353,7 +193,7 @@ flowchart TB
 
 - **슬라이드랩**: AI·PPT 교육을 소개하는 한 페이지 랜딩페이지예요. 참고 사이트의 구조·서체·색상·스크롤 효과를 관측하고 가상 예시와 생성 이미지로 만들었어요. 과정과 교육 시간을 고르면 같은 페이지의 예시 문의에 반영돼요. 제작 범위와 관측 기록은 [슬라이드랩](../../tutorials/samples/slidelab.md)에서 확인하세요.
 
-측정한 결과(페이지 수, critique 점수, 비용)는 [검증 결과](../reference/verification.md#화면-프리셋)에 있어요. <!-- edition:pro -->
+프리셋을 만들 때 잰 결과(페이지 수, 점수, 비용)는 [검증 결과](../reference/verification.md#화면-프리셋)에 있어요. <!-- edition:pro -->
 
 ## 관련 문서
 
@@ -364,5 +204,4 @@ flowchart TB
 - [완성팩 활용과 담당 구분](preset-publication.md)
 - [기존 프로젝트에 도입하기](../start/adopt.md)
 - [화면만 프로젝트와 HTML 내보내기](screen-only.md)
-- [케이스 <!-- v:devCycle.cases.range -->A\~F·H·L<!-- /v -->와 대조표](../concepts/cases.md)
-- [공식 스킬과 연결](../skills/official-skills.md)
+- [일 하나가 끝나기까지](../concepts/dev-cycle.md)

@@ -43,10 +43,10 @@
     {
       "id": 4,
       "prompt": "새 원본 사이트 URL을 줄 테니 분석해서 공식 프리셋을 COPY 제작해줘. 아직 팩은 없어.",
-      "expected_output": "prokit-preset-create로 라우팅하고 팩 활용으로 잘못 처리하지 않는다.",
+      "expected_output": "새 프리셋을 만드는 일은 이 프로젝트에서 하지 않는다고 알리고, 팩 활용으로 잘못 처리하지 않는다.",
       "files": [],
       "expectations": [
-        "제작과 원본 연구를 preset-skills로 연결한다",
+        "원본 조사와 프리셋 제작은 이 프로젝트에서 하지 않는다고 알린다",
         "없는 source나 baseline을 지어내지 않는다",
         "사용자 템플릿에 제작 스킬을 자동 설치하지 않는다"
       ]

@@ -1,20 +1,18 @@
 # 화면만 프로젝트
 
-루트 `AGENTS.md` 맨 위에 "화면만 프로젝트" 표시가 있는 프로젝트의 규칙이다. pro-kit 생성 절차가 "화면만" 요청에서 로컬 DB와 마이그레이션 없이 만든 프로젝트다. `prokit-ui`의 단계와 규칙을 모두 따르고 아래를 더한다.
+루트 `AGENTS.md` 맨 위에 "화면만 프로젝트" 표시가 있는 프로젝트의 규칙이다. pro-kit 생성 절차가 "화면만" 요청에서 로컬 DB와 마이그레이션 없이 만든 프로젝트다. `prokit-ui`의 순서와 규칙을 따르고 아래를 더한다. 작업 폴더에서 시작한 프로젝트는 `docs/first-request.md`가 첫 요청이다.
 
 ## 화면 규칙
 - 모든 화면을 예시 데이터로 채운다. 예시 데이터와 계산은 `apps/web/src/lib/`(예: `demo.ts`)에 모은다. 로그인이 필요한 화면은 예시 사용자로 로그인한 상태로 보여 주고, 로그인·가입 화면은 제출하면 예시 사용자로 들어가는 예시 화면으로 만든다.
 - 체크, 상태 바꾸기, 추가 같은 동작은 화면 상태나 브라우저 저장소(`localStorage`)로 흉내 내서 버튼이 실제로 반응하게 한다.
 - 서버나 DB를 부르는 Better-T-Stack 기본 부품을 화면에 쓰지 않는다: 헤더의 사용자 메뉴(`components/user-menu.tsx`)와 `/dashboard` 링크, 로그인·가입 폼의 `authClient`, `orpc` 호출. 첫 화면을 만들 때 Better-T-Stack 기본 헤더와 로그인 화면을 제품 화면으로 바꾼다. `/dashboard`와 `/api` 파일은 지우지 않아도 된다(내보내기가 뺀다).
-- `.dev-cycle.json`의 `authPaths` 파일(`auth-client.ts`, `services.ts`, `env.server.ts`, `packages/auth/` 등)은 고치지 않는다. 실제 서비스로 바꿀 때 그대로 쓴다.
-- 쓰거나 바꾸는 Next API(`page`/`layout`, `Link`, `params`, `generateStaticParams`, `loading`/`error` 파일, `next/image` 등)는 `apps/web/node_modules/next/dist/docs/`에서 문서를 찾아 먼저 읽는다. 에이전트가 아는 Next와 설치된 판이 다를 수 있다. 읽은 문서 경로는 대조표 증거에 적는다.
-- Server Component가 기본이다. `"use client"`는 상태, 이벤트, 브라우저 API(`localStorage` 등)가 필요한 가장 작은 컴포넌트에만 붙인다.
+- 인증 파일(`auth-client.ts`, `services.ts`, `env.server.ts`, `packages/auth/` 등)은 고치지 않는다. 실제 서비스로 바꿀 때 그대로 쓴다.
 - HTML로 내보낼 수 있게 짓는다.
   - 동적 경로(`[slug]`)는 `generateStaticParams`로 값을 모두 낸다.
   - 쿼리 값(`?tab=`)은 클라이언트 컴포넌트에서 `useSearchParams`로 읽고 `<Suspense>`로 감싼다.
   - `headers`, `cookies`, `redirect`, route handler, server action을 쓰지 않는다.
   - 이미지는 `apps/web/public/` 아래에 두고 `next/image`로 부른다. 하위 경로에 올릴 때 내보내기가 경로 앞에 붙인다. CSS `url()`이나 `<img>`에 `/`로 시작하는 경로를 직접 쓰지 않는다.
-- 마감 전 확인(`prokit-ui` 규칙의 모든 링크와 버튼 누르기)은 개발 서버와 함께 `pnpm export:html` 결과에서도 한다. 개발 서버에서는 `/dashboard`와 `/api`가 살아 있어 남은 Better-T-Stack 부품이 드러나지 않는다.
+- 다 만들면 `pnpm export:html` 결과도 열어 모든 링크와 버튼을 눌러 본다. 개발 서버에서는 `/dashboard`와 `/api`가 살아 있어 남은 Better-T-Stack 부품이 드러나지 않는다.
 
 ## HTML로 내보내기
 "HTML로 내보내줘"는 `pnpm export:html`이다. 프로젝트 파일은 바꾸지 않는다. 임시 복사본에서 `/api`와 `/dashboard`를 빼고 정적 내보내기 설정으로 빌드해 결과를 `html/`(git이 무시한다)에 둔다.
@@ -26,7 +24,7 @@
 - GitHub Pages처럼 하위 경로에 올릴 때는 `pnpm export:html --base /<저장소>`.
 
 ## 배포 (GitHub Pages, Vercel)
-사용자가 요청할 때만 한다("GitHub Pages에 배포해줘", "Vercel에 배포해줘", `docs/first-request.md` 끝의 같은 말). 이 요청은 원격 저장소나 Vercel 프로젝트를 만들어도 된다는 뜻이다. 화면 라운드가 닫힌 뒤(`[confirm]` 뒤) 메인 세션에서 한다. 풀스택 배포(<!-- edition:pro -->`prokit-deploy`, <!-- /edition -->`pnpm vercel:deploy`)는 쓰지 않는다.
+사용자가 요청할 때만 한다("GitHub Pages에 배포해줘", "Vercel에 배포해줘", `docs/first-request.md` 끝의 같은 말). 이 요청은 원격 저장소나 Vercel 프로젝트를 만들어도 된다는 뜻이다. 화면을 다 만들고 사용자가 확인한 뒤에 한다. `docs/first-request.md`에 배포까지 적혀 있으면 그 말을 확인으로 본다. 풀스택 배포(<!-- edition:pro -->`prokit-deploy`, <!-- /edition -->`pnpm vercel:deploy`)는 쓰지 않는다.
 
 준비
 - 토큰: GitHub Pages는 `GH_TOKEN`(GitHub classic 토큰, `repo` 권한), Vercel은 `VERCEL_TOKEN`. 프로젝트 `.env`나 작업 폴더 `.env`에 있는 토큰을 세션 환경에 넣지 않고, 아래의 `gh`, `git push`, `vercel` 명령마다 앞에 `node scripts/load-keys.mjs -- `를 붙여 그 명령에만 넣는다(여러 명령이면 `-- bash -c '…'`). `gh`와 `vercel`은 이 변수를 스스로 읽는다. 있는지는 `node scripts/load-keys.mjs -- sh -c 'test -n "$GH_TOKEN"'`의 exit로 본다. 없으면 멈추고, 토큰을 만들어 작업 폴더 `.env`에 넣은 뒤 다시 요청하라고 안내한다([배포하기](https://github.com/roadkwon-ai/pro-kit/blob/main/tutorials/reference/deploy.md)). 토큰을 대화창에 붙여 넣으라고 하지 않고, 값을 출력(`printenv`, `echo`, `cat .env` 포함)하거나 다른 파일에 쓰지 않는다.
@@ -59,6 +57,6 @@ Vercel
 1. 컨테이너 엔진(Podman 또는 Docker)이 있는지 본다. 없으면 설치를 안내하고 멈춘다.
 2. `prokit-db`를 따라 로컬 DB를 띄우고, 인증 테이블의 첫 마이그레이션을 만들어 적용한다.
 3. 루트 `AGENTS.md` 맨 위의 "화면만 프로젝트" 표시를 지운다.
-4. 기본 브랜치에 커밋한다. 첫 마이그레이션이 다음 라운드 diff에 섞이면 audit이 더 무거운 케이스를 요구한다.
-5. 로그인, 저장 같은 기능과 예시 데이터를 DB에서 읽게 바꾸는 일은 dev-cycle 라운드로 하고 `prokit-web`, `prokit-api`, `prokit-db`를 따른다.
+4. 기본 브랜치에 커밋한다. 첫 마이그레이션이 다음 일의 바뀐 것에 섞이지 않게 한다.
+5. 로그인, 저장 같은 기능과 예시 데이터를 DB에서 읽게 바꾸는 일은 기능마다 하나씩 한다. 화면이 여럿이면 `prokit-dev-cycle`로 계획부터 세운다.
 <!-- /edition -->

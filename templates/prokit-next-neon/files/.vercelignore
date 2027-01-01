@@ -3,13 +3,16 @@
 .env
 .env.*
 !.env.schema
+# .env.* 패턴은 .envrc(로컬 토큰 파일)를 막지 못한다
+.envrc
 # git이 무시하는 로컬 캐시와 에이전트 상태·로그. 빌드에 쓰지 않고, 올리면 배포 소스로 팀에 보인다.
 .turbo
 .omc
 .omx
 .impeccable
 .hallmark
-tasks/evidence
+.prokit
+e2e
 coverage
 # pnpm export:html이 만든 정적 사이트(화면만 프로젝트에서 실제 서비스로 바꾼 뒤에도 남을 수 있다)
 /html

@@ -919,7 +919,7 @@ test("--matt: pool에서 고른 추가 스킬만 설치하고 상태 줄에 보�
     const u = exec(bad);
     assert.equal(u.status, 2, bad.join(" "));
     assert.match(u.stderr, /추가 스킬: m-a, m-b/);
-    assert.match(u.stderr, /brains\/README\.md/);
+    assert.match(u.stderr, /references\/brains\.md/);
   }
   assert.equal(calls().length, n, "모르는 스킬이면 아무것도 하지 않는다");
 });
@@ -1049,13 +1049,12 @@ test("템플릿 매니페스트: 이름 중복 없음, 기본·선택 항목과 
   assert.match(uiMap, /## 언제 쓰나/);
   assert.match(uiMap, /docs\/llms\.txt/);
   assert.ok(readFileSync(join(TEMPLATE_FILES, ".agents/skills/prokit-ui/SKILL.md"), "utf8").includes("](references/ui-sdk.md)"), "prokit-ui가 UI SDK 지도로 잇는다");
-  assert.ok(readFileSync(join(TEMPLATE_FILES, ".claude/agents/prokit-ui-builder.md"), "utf8").includes(".agents/skills/ui-sdk/SKILL.md"), "ui-builder가 ui-sdk 스킬을 읽는다");
   // 화면 디자인 보조는 guide(단계 대응 문서)가 있는 선택 묶음이다. 묶음 항목, guide 파일, prokit-ui 표 한 줄만 더하거나 빼면 된다(코드와 이 테스트는 그대로)
   const guides = Object.entries(m.optional).filter(([, o]) => o.guide);
   assert.ok(guides.length > 0, "화면 디자인 보조 묶음");
   const uiSkill = readFileSync(join(TEMPLATE_FILES, ".agents/skills/prokit-ui/SKILL.md"), "utf8");
   for (const [k, o] of guides) {
-    assert.ok(uiSkill.includes(`| \`${k}\` |`) && uiSkill.includes(`](${o.guide.replace(".agents/skills/prokit-ui/", "")})`), `prokit-ui "화면 디자인 보조" 표에 ${k} 행과 guide 링크`);
+    assert.ok(uiSkill.split("\n").some((l) => l.startsWith("| ") && l.includes(`\`${k}\``) && l.includes(`](${o.guide.replace(".agents/skills/prokit-ui/", "")})`)), `prokit-ui "더하는 묶음" 표에 ${k}와 guide 링크`);
     assert.match(o.guide, /^\.agents\/skills\/prokit-ui\/references\//, k);
     assert.ok(existsSync(join(TEMPLATE_FILES, o.guide)), `화면 디자인 보조 ${k}의 guide 파일`);
     const text = readFileSync(join(TEMPLATE_FILES, o.guide), "utf8");
@@ -1067,10 +1066,18 @@ test("템플릿 매니페스트: 이름 중복 없음, 기본·선택 항목과 
   // UI 스킬은 고른 것만 설치한다(기록이 없으면 impeccable). 기본 설치 목록에는 두지 않는다.
   assert.deepEqual(Object.keys(m.uiSkills), ["impeccable", "hallmark", "none"]);
   assert.deepEqual(m.uiSkills.none.skills.flatMap((e) => e.skills), ["frontend-design"], "UI 스킬이 없으면 기본 AI가 frontend-design을 참고한다");
-  // 새 두뇌·UI 스킬은 카탈로그 항목과 단계 지도 파일 하나씩만 더하면 된다. 둘이 어긋나면 고른 뒤 따를 지도가 없다
-  for (const n of Object.keys(m.brains)) assert.ok(existsSync(join(TEMPLATE_FILES, ".agents/skills/prokit-dev-cycle/references/brains", `${n}.md`)), `두뇌 ${n}의 지도 파일`);
+  // 새 두뇌는 카탈로그 항목과 brains.md의 두 표(설명, 단계마다 쓰는 스킬)에 한 줄씩 더하면 된다. 어긋나면 고른 뒤 따를 길이 없다
+  const brains = readFileSync(join(TEMPLATE_FILES, ".agents/skills/prokit-dev-cycle/references/brains.md"), "utf8");
+  for (const n of ["none", ...Object.keys(m.brains)]) assert.equal(brains.split(`\n| \`${n}\` |`).length - 1, n === "none" ? 4 : 2, `brains.md의 ${n} 행`);
+  for (const n of [...m.mattpocock.pool, ...Object.keys(m.simplicity), ...Object.keys(m.optional).filter((k) => m.optional[k].guide)]) assert.ok(brains.includes(`\`${n}\``), `brains.md에 ${n}`);
   for (const n of Object.keys(m.uiSkills)) assert.ok(existsSync(join(TEMPLATE_FILES, ".agents/skills/prokit-ui/references", `${n}-map.md`)), `UI 스킬 ${n}의 지도 파일`);
-  for (const i of Object.values(m.uiSkills)) assert.ok(!i.next || (Array.isArray(i.next) && i.next.every((l) => typeof l === "string")), "next는 설치기가 다음 할 일에 붙이는 문장 목록이다");
+  // 디자이너가 볼 기준(review)과 check가 돌리는 자동 검사(check). check는 그 스킬이 설치되었을 때만 돈다
+  for (const [n, i] of Object.entries(m.uiSkills)) {
+    assert.ok(i.review?.length, `${n}의 review`);
+    if (i.check) assert.ok(i.check.name && i.check.run && i.check.needs.startsWith(`.agents/skills/${n}/`), `${n}의 check`);
+  }
+  assert.deepEqual(Object.keys(m.optional).filter((k) => m.optional[k].review).sort(), ["ui-design", "visual-critique", "web-design-engineer"], "검수에 쓰는 묶음");
+  assert.equal(m.performers, undefined, "에이전트에 스킬을 배정하지 않는다");
   assert.ok(!names.includes("impeccable") && !names.includes("hallmark"), "UI 스킬은 기본 설치가 아니다");
   // 고르지 않은 UI 스킬의 전역 사본: Claude 개인 스킬은 이 프로젝트에서 끄고, Codex가 읽는 두 곳은 skills:check가 알린다
   for (const [n, i] of Object.entries(m.uiSkills))
@@ -1133,7 +1140,7 @@ test("템플릿 매니페스트: 이름 중복 없음, 기본·선택 항목과 
   assert.deepEqual(m.brains["oh-my"].global.map((g) => [g.name, g.tool]), [["OMX CLI", "codex"]]);
   for (const g of [...m.global, ...slotItems.flatMap((i) => i.global ?? [])]) assert.ok(g.name && g.check && (g.install || g.hint), JSON.stringify(g));
   assert.ok(!m.global.some((g) => /OMX|gstack/.test(g.name)));
-  // ego lite는 macOS 전용이라 다른 OS와 CI에서는 agent-browser가 유일한 브라우저 도구다. 기본 설치한다.
+  // dev-cycle check의 화면 확인이 agent-browser의 시험용 Chrome을 쓴다. 기본 설치한다.
   assert.deepEqual(m.global.filter((g) => g.auto).map((g) => g.name), ["agent-browser CLI(npm 최신판)"]);
   // 새 프로젝트는 설치할 때의 최신판을 받는다. 템플릿에 버전을 고정하지 않는다.
   assert.equal(m.skillsCli, "skills@latest");
@@ -1144,7 +1151,7 @@ test("템플릿 매니페스트: 이름 중복 없음, 기본·선택 항목과 
 const { changedFiles, localBlobs, mergeCodexHooks, recordChoices, remoteSkill, update } = await import(SCRIPT);
 const blob = (c) => createHash("sha1").update(`blob ${Buffer.byteLength(c)}\0`).update(c).digest("hex");
 const HOUR = 3_600_000;
-const NEXT = " → 라운드를 열기 전에 prokit-skills-update 스킬 1절을 따른다";
+const NEXT = " → 다른 일을 시작하기 전에 prokit-skills-update 스킬을 따른다";
 
 test("recordChoices: 최상위 키만 바꾸고, 다른 값(같은 이름의 하위 키)이 바뀌게 되면 쓰지 않는다", () => {
   const root = mkdtempSync(join(tmpdir(), "record-"));
@@ -1545,19 +1552,28 @@ test("skills:update 명령은 --update로 연결된다 (알림 방식 저장)", 
   assert.equal(JSON.parse(readFileSync(join(root, "node_modules/.cache/skills-update.json"), "utf8")).mode, "auto");
 });
 
-test("Codex 훅: .codex/hooks.json에 dev-cycle 훅만 더하고 OMX 등 다른 항목은 두며, 두 번째는 더하지 않는다", () => {
+test("Codex 훅: .codex/hooks.json에 dev-cycle 훅만 더하고 1판 훅은 빼며, OMX 등 다른 항목은 둔다. 두 번째는 더하지 않는다", () => {
   const root = mkdtempSync(join(tmpdir(), "prokit-codex-hooks-"));
   try {
     const omx = { hooks: [{ type: "command", command: "node omx-hook.js" }] };
+    const old = (cmd, matcher) => ({ ...(matcher ? { matcher } : {}), hooks: [{ type: "command", command: `node "$(git rev-parse --show-toplevel)/scripts/dev-cycle.mjs" ${cmd}`, timeout: 10 }] });
     mkdirSync(join(root, ".codex"));
-    writeFileSync(join(root, ".codex/hooks.json"), JSON.stringify({ hooks: { PreToolUse: [omx] }, other: 1 }));
-    assert.deepEqual(mergeCodexHooks(root, { write: false }), ["edit-guard", "shell-guard", "skill-log"]);
-    assert.equal(JSON.parse(readFileSync(join(root, ".codex/hooks.json"), "utf8")).hooks.PostToolUse, undefined, "--check는 쓰지 않는다");
-    assert.deepEqual(mergeCodexHooks(root), ["edit-guard", "shell-guard", "skill-log"]);
+    writeFileSync(join(root, ".codex/hooks.json"), JSON.stringify({ hooks: { PreToolUse: [omx, old("edit-guard", "apply_patch"), old("shell-guard", "Bash")], PostToolUse: [old("skill-log", "Bash")] }, other: 1 }));
+    const all = ["SessionStart", "UserPromptSubmit", "PreToolUse", "SubagentStart", "SubagentStop", "Stop"];
+    const said = ["PreToolUse(옛 훅 정리)", "PostToolUse(옛 훅 정리)", ...all];
+    assert.deepEqual(mergeCodexHooks(root, { write: false }), said);
+    assert.ok(JSON.parse(readFileSync(join(root, ".codex/hooks.json"), "utf8")).hooks.PostToolUse, "--check는 쓰지 않는다");
+    assert.deepEqual(mergeCodexHooks(root), said);
     const cur = JSON.parse(readFileSync(join(root, ".codex/hooks.json"), "utf8"));
     assert.equal(cur.other, 1);
-    assert.deepEqual(cur.hooks.PreToolUse, [omx, { matcher: "apply_patch", hooks: [{ type: "command", command: 'node "$(git rev-parse --show-toplevel)/scripts/dev-cycle.mjs" edit-guard', timeout: 10 }] }, { matcher: "Bash", hooks: [{ type: "command", command: 'node "$(git rev-parse --show-toplevel)/scripts/dev-cycle.mjs" shell-guard', timeout: 10 }] }]);
-    assert.deepEqual(cur.hooks.PostToolUse, [{ matcher: "Bash", hooks: [{ type: "command", command: 'node "$(git rev-parse --show-toplevel)/scripts/dev-cycle.mjs" skill-log', timeout: 10 }] }]);
+    const cycle = { type: "command", command: 'node "$(git rev-parse --show-toplevel)/scripts/dev-cycle.mjs" hook' };
+    assert.equal(cur.hooks.PostToolUse, undefined);
+    assert.deepEqual(cur.hooks.PreToolUse[0], omx);
+    assert.equal(cur.hooks.PreToolUse.length, 2);
+    for (const e of all) {
+      const { command, type } = cur.hooks[e].at(-1).hooks[0];
+      assert.deepEqual({ type, command }, cycle, e);
+    }
     assert.deepEqual(mergeCodexHooks(root), []);
   } finally {
     rmSync(root, { recursive: true, force: true });

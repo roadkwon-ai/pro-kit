@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -71,6 +71,7 @@ function setup() {
 	repo.write("apps/web/package.json", '{\n\t"name": "web",\n\t"version": "0.1.0",\n\t"private": true\n}\n');
 	repo.git("add", "-A");
 	repo.git("commit", "-qm", "feat: 첫 기능");
+	assert.equal(repo.cli("check", "--all", "--no-app", "시험").status, 0);
 	const git = (...a) => repo.git(...a).trim();
 	const run = (args, env = {}) =>
 		spawnSync(process.execPath, [SCRIPT, ...args], {
@@ -202,29 +203,28 @@ test("push가 실패하면 릴리스 커밋, 태그, version을 되돌리고 노
 	assert.equal(s.remote("tag", "-l"), "v0.1.0");
 });
 
-test("지난 태그(없으면 설치 커밋) 뒤 코드·하네스 변경에 닫은 라운드 기록이 없으면 노트도 발행도 멈춘다. 릴리스 커밋은 pre-commit 훅을 거치지 않는다", () => {
+test("지난 태그(없으면 설치 커밋) 뒤에 바뀐 코드가 전체 확인(check --all)을 통과하지 않았으면 노트도 발행도 멈춘다. 릴리스 커밋은 pre-commit 훅을 거치지 않는다", () => {
 	const s = setup();
-	mkdirSync(join(s.root, "scripts"));
-	copyFileSync(join(TEMPLATE_FILES, "scripts/dev-cycle.mjs"), join(s.root, "scripts/dev-cycle.mjs"));
+	s.write("apps/web/src/app/page.tsx");
 	s.git("add", "-A");
-	s.git("commit", "-qm", "chore: dev-cycle");
+	s.git("commit", "-qm", "feat: 쪽");
 	const blocked = s.run([]);
 	assert.equal(blocked.status, 1);
-	assert.match(blocked.stdout, /닫은 라운드 기록\(tasks\/archive\/\)이 없다/);
+	assert.match(blocked.stderr, /확인하지 않은 코드가 있다.*check --all로 전체를 확인한/);
 	assert.match(blocked.stderr, /릴리스를 멈췄다/);
 	assert.equal(s.git("status", "--porcelain"), "", "노트를 쓰지 않는다");
-	s.write("tasks/archive/2026-10-23-a.md", "# a\n\n<!-- dev-cycle:archived closed=2026-10-23 case=H -->\n");
-	s.git("add", "-A");
-	s.git("commit", "-qm", "chore: 라운드 기록");
+	assert.equal(s.cli("check", "--all", "--no-app", "시험").status, 0);
+	assert.match(s.run(["--title", "Seen"]).stdout, /전체 확인에서 보지 못한 것이 있다\(앱\(시험\)\)/);
+	rmSync(join(s.root, "release"), { recursive: true });
 	writeFileSync(join(s.root, ".git/hooks/pre-commit"), "#!/bin/sh\nexec node scripts/dev-cycle.mjs guard --staged\n", { mode: 0o755 });
 	const first = s.note("--title", "First cut");
 	assert.equal(s.run(["--publish", first]).status, 0, "package.json version 커밋이 훅에 막히지 않는다");
-	s.write("apps/web/src/app/page.tsx");
+	s.write("apps/web/src/app/page.tsx", "export const a = 1;\n");
 	s.git("add", "-A");
 	s.git("commit", "-q", "--no-verify", "-m", "feat: 화면");
 	const head = s.git("rev-parse", "HEAD");
 	const r = s.run(["--publish", first]);
 	assert.equal(r.status, 1);
-	assert.match(r.stdout, /v0\.1\.0 뒤의 코드·하네스 변경\(케이스 B\)/);
+	assert.match(r.stderr, /확인하지 않은 코드가 있다\(apps\/web\/src\/app\/page\.tsx/);
 	assert.equal(s.git("rev-parse", "HEAD"), head);
 });

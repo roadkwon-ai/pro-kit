@@ -108,7 +108,7 @@ Claude 같은 AI 대화 서비스를 만들 거야. 이름은 [Claudle].
 
 - pro-kit을 `~/projects/pro-kit`에 받고, 프리셋 팩을 그 안의 `packs/claudle`에 받아요.
 - 준비물(Node, pnpm, git, Docker 또는 Podman)을 확인하고, 없는 것을 설치해요.
-- **빈 프로젝트** `~/projects/claudle`을 만들고 pro-kit의 규칙, 스킬, 전문 에이전트를 설치해요.
+- **빈 프로젝트** `~/projects/claudle`을 만들고 pro-kit의 규칙, 스킬, 검토 에이전트를 설치해요.
 - 내 컴퓨터에 [DB](../reference/glossary.md#만들기)(서비스의 데이터를 저장하는 곳)를 켜고, 로그인 정보를 담을 표를 만들어 둬요.
 - 서비스 요청(`Claude 같은…`이 있는 줄부터 끝까지)을 새 프로젝트에 저장하고, 새 폴더에서 이어 갈 **명령 한 줄**을 알려 줘요.
 
@@ -119,7 +119,7 @@ Claude 같은 AI 대화 서비스를 만들 거야. 이름은 [Claudle].
 
 <!-- b:clone-readme-image-tip pic=그림 -->
 > [!TIP]
-> 그림은 프리셋 팩에서 받고, 홈 화면 구성은 [구성도](../reference/glossary.md#디자인)(고르기 페이지가 직접 그리는 화면 구성 그림)로 골라요. 그래서 AI로 그릴 그림이 없어요. [시안](../reference/glossary.md#디자인)(완성 화면을 미리 그린 그림)을 그려서 고르고 싶으면 프롬프트에서 `홈 화면 구성은`으로 시작하는 줄을 빼고 보내세요. Codex, Antigravity, Grok Build는 자체 이미지 도구로 그려서 준비할 것이 없어요. Claude Code는 스스로 그리지 못해서 이미지 API 연결이 필요해요. 보내기 전에 유료 OpenAI API 키를 넣거나 ChatGPT 유료 요금제로 Codex CLI에 로그인해 두세요([이미지 그리기](../reference/costs-and-keys.md#이미지-그리기)). 준비하지 않으면 구성도로 만들어요.
+> 그림은 프리셋 팩에서 받고, 홈 화면 구성은 [구성도](../reference/glossary.md#디자인)(고르기 페이지가 직접 그리는 화면 구성 그림)로 골라요. 그래서 AI로 그릴 그림이 없어요. [시안](../reference/glossary.md#디자인)(완성 화면을 미리 그린 그림)을 그려서 고르고 싶으면 프롬프트에서 `홈 화면 구성은`으로 시작하는 줄을 `홈 화면 시안을 세 장 그려서 고르게 해줘.`로 바꿔 보내세요. Codex, Antigravity, Grok Build는 자체 이미지 도구로 그려서 준비할 것이 없어요. Claude Code는 스스로 그리지 못해서 이미지 API 연결이 필요해요. 보내기 전에 유료 OpenAI API 키를 넣거나 ChatGPT 유료 요금제로 Codex CLI에 로그인해 두세요([이미지 그리기](../reference/costs-and-keys.md#이미지-그리기)). 준비하지 않으면 구성도로 만들어요.
 <!-- /b -->
 
 ### 3. 알려 준 한 줄로 이어 가기
@@ -135,11 +135,11 @@ cd ~/projects/claudle && claude --dangerously-skip-permissions "docs/first-reque
 <!-- /b -->
 
 <!-- b:open-new-folder -->
-**새 프로젝트 폴더에서 열어야 pro-kit의 규칙, 스킬, 전문 에이전트가 모두 켜져요.** 처음 보낸 요청은 에이전트가 저장해 두었으니 다시 쓰지 않아도 돼요. 폴더를 믿을지 물으면 "예"를 고르세요.
+**새 프로젝트 폴더에서 열어야 pro-kit의 규칙, 스킬, 검토 에이전트가 모두 켜져요.** 처음 보낸 요청은 에이전트가 저장해 두었으니 다시 쓰지 않아도 돼요. 폴더를 믿을지 물으면 "예"를 고르세요.
 <!-- /b -->
 
 <!-- b:codex-hooks-line -->
-Codex로 열었다면 대화창에 `/hooks`를 입력해 디자인 검사기 훅과 프로킷 훅(라운드 없는 편집 막기, 스킬 기록)을 믿는다고 확인하세요.
+Codex로 열었다면 대화창에 `/hooks`를 입력해 프로킷 훅(검사하지 않고 끝내려 하면 되돌리는 안전장치)을 믿는다고 확인하세요.
 <!-- /b -->
 
 ### 4. 답하며 4장까지 가기
@@ -154,13 +154,11 @@ Codex로 열었다면 대화창에 `/hooks`를 입력해 디자인 검사기 훅
 | 첫 화면 문구 후보 | 마음에 드는 번호. 모르겠으면 `추천대로 해줘` |
 | 디자인 스타일 1\~3위 | `프리셋 팩에 적힌 주소의 스타일로 해줘` |
 | 대표 색을 원본대로 쓸지 바꿀지 | `design-notes.md대로 바꿔줘` |
-| 페이지 목록(사이트맵)과 페이지별 설계 | 빠진 화면이 없으면 `이대로 진행해줘` |
 | 화면 구성 고르기 | 브라우저에 열린 고르기 페이지에서 마음에 드는 카드를 눌러요 |
 | 시안을 그리게 했는데 이미지를 그릴 수 없어서 구성도로 고를지 | `그렇게 해줘. 이미지 없이 고를게` |
 | 스트리밍 마크다운에 쓸 도구를 설치할지 | `설치해줘` |
-| 점수가 기준에 못 미칠 때 더 다듬을지 | `한 번 더 다듬어줘` 또는 `이대로 둬` |
 | 외부 스킬의 새 판이 있다며 업데이트할지 | `나중에` |
-| 결과를 직접 보고 확인해 달라 | 알려 준 주소로 둘러본 뒤 `확인했어` |
+| 결과를 직접 보고 확인해 달라 | 알려 준 주소로 둘러본 뒤 `확인했어. 커밋해줘` |
 
 **이렇게 되면 성공**
 - 에이전트가 알려 준 주소를 브라우저로 열면 소개 화면이 보여요. 로그인 카드의 버튼을 누르면(아무것도 넣지 않아도 돼요) 새 대화 화면으로 가요.
@@ -213,7 +211,7 @@ Codex로 열었다면 대화창에 `/hooks`를 입력해 디자인 검사기 훅
 
 ## 이 과정에서 배우는 프로킷 기능
 
-장마다 쓰는 프로킷 기능이에요. 기능 라운드가 어떤 모양인지는 [Nextflix의 같은 절](../01-nextflix/README.md#이-과정에서-배우는-프로킷-기능)에서 먼저 설명했고, 여기서는 Claudle에서 새로 만나는 것을 중심으로 정리했어요.
+장마다 쓰는 프로킷 기능이에요. 기능 하나를 어떤 순서로 만드는지는 [Nextflix의 같은 절](../01-nextflix/README.md#이-과정에서-배우는-프로킷-기능)에서 먼저 설명했고, 여기서는 Claudle에서 새로 만나는 것을 중심으로 정리했어요.
 
 처음 따라 할 때는 읽지 않아도 돼요. 만들다가 "왜 이렇게 하지?" 싶을 때 펼쳐 보세요.
 
@@ -222,14 +220,14 @@ Codex로 열었다면 대화창에 `/hooks`를 입력해 디자인 검사기 훅
 
 | 장 | 쓰는 프로킷 기능 | 이 장에서 눈여겨볼 것 | 더 알아보기 |
 |---|---|---|---|
-| 1\~2 | PRD, 스킬 구성, 기획 문서 | 프리셋 팩이 PRD 역할을 해요. 문서만 채우는 2장은 코드를 바꾸지 않아요 | [PRD 먼저 정하기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/start/prd.md), [두뇌와 선택 스킬](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/skills/brains.md) |
+| 1\~2 | PRD, 스킬 구성, 기획 문서 | 프리셋 팩이 PRD 역할을 해요. 문서만 채우는 2장은 코드를 바꾸지 않아요 | [PRD 정하기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/start/prd.md), [두뇌와 선택 스킬](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/skills/brains.md) |
 | 3 | `DESIGN.md`, 구성도 고르기 | 디자인 규칙을 파일로 고정하면 뒤의 모든 화면이 같은 규칙을 따라요 | [DESIGN.md](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/design/design-md.md) |
-| 4 | 화면 라운드(케이스 B), 화면 리뷰 기록 | 모의 응답으로 대화가 흐르는 화면까지 만들고, 디자인 점수와 접근성 점수를 남겨요 | [케이스](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/cases.md), [UI/UX 흐름](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/design/ui-flow.md) |
-| 5 | 인증, 마이그레이션, 두 계정 격리 테스트 | 새 프로젝트의 첫 서버 라운드라서 테스트 도구 설치가 먼저 와요. 남의 대화를 읽을 수 없는지 두 계정으로 검사해요 | [증거와 audit, 사용자 확인](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/audit-and-confirm.md) |
-| 6, 8, 9 | 기능 라운드(케이스 F) | 저장, 검색, 프로젝트마다 스펙을 확인받고 만들어요. 매번 "내 데이터만 보이는지"를 다시 검사해요 | [개발 사이클](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/dev-cycle.md), [위임 에이전트와 리뷰 에이전트](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/agent-roles.md) |
+| 4 | 화면 만들기, `check`, 남의 눈 | 모의 응답으로 대화가 흐르는 화면까지 만들고, 여러 너비로 찍어 확인한 뒤 만들지 않은 에이전트가 코드와 화면을 봐요 | [일 하나가 끝나기까지](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/dev-cycle.md), [UI/UX 흐름](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/design/ui-flow.md) |
+| 5 | 인증, 마이그레이션, 두 계정 격리 테스트 | 첫 서버 기능이라 테스트 도구 설치가 먼저 와요. 남의 대화를 읽을 수 없는지 두 계정으로 검사해요 | [기계 확인과 사용자 확인](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/audit-and-confirm.md) |
+| 6, 8, 9 | 기능 하나씩 만들기 | 저장, 검색, 프로젝트마다 스펙 한 쪽을 쓰고 이어서 만들어요. 매번 "내 데이터만 보이는지"를 다시 검사해요 | [일 하나가 끝나기까지](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/dev-cycle.md), [글쓴이 하나와 남의 눈](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/agent-roles.md) |
 | 7 | 비밀값 다루기 | AI 키(`KILO_API_KEY`)는 내가 `.env`에 직접 넣어요. 에이전트는 키 값을 화면, 기록, 커밋에 남기지 않고, 커밋 전에 비밀값 검사를 해요 | [비밀값과 환경변수](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/deploy/secrets.md) |
-| 10 | 보안 요구가 있는 화면 | 모델이 쓴 코드를 안전한 창에서 돌려요. 창 밖의 로그인 정보를 못 읽는지 자동 테스트로 확인해요 | [위임 에이전트와 리뷰 에이전트](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/agent-roles.md) |
-| 11 | 전체 검증, 디자인 리뷰 | 타입, 린트, 빌드, 테스트와 모든 페이지 화면 검사, P0\~P3 문제 목록 | [증거와 audit, 사용자 확인](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/audit-and-confirm.md) |
+| 10 | 보안 요구가 있는 화면 | 모델이 쓴 코드를 안전한 창에서 돌려요. 창 밖의 로그인 정보를 못 읽는지 자동 테스트로 확인해요 | [글쓴이 하나와 남의 눈](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/agent-roles.md) |
+| 11 | 전체 확인, 디자인 리뷰 | 타입, 린트, 빌드, 테스트와 모든 페이지의 화면을 확인하고, 화면을 만들지 않은 에이전트가 찾은 문제를 고쳐요 | [기계 확인과 사용자 확인](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/audit-and-confirm.md) |
 | 12 | 배포와 릴리스 | develop과 운영을 나눠 올리고, 릴리스와 운영 DB 적용은 내 동의를 받아요 | [처음 배포하기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/deploy/first-deploy.md), [릴리스](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/deploy/release.md) |
 
 </details>
@@ -257,7 +255,7 @@ Codex로 열었다면 대화창에 `/hooks`를 입력해 디자인 검사기 훅
 | 리뷰 에이전트 | 크게 고쳤으면 고친 코드를 한 번 더 검토해요 | 약 4\~10분 |
 | 마무리 | 기록, 검사, 커밋. 마지막에 한 번만 해요 | 약 1\~15분 |
 
-**한 군데를 고치면 약 10분, 두 군데면 약 28\~43분이 더 들어요.** 마무리 검토(디자인 리뷰, 리뷰 에이전트, 모든 페이지 다시 확인)를 한 번 더 하면 2\~3시간이 더 들어요. 프리셋을 만들 때 잰 값이고, 내가 결과를 보고 확인하는 시간은 따로예요. [고쳐 달라고 할 때마다 더 드는 시간](../reference/process-and-time.md#고쳐-달라고-할-때마다-더-드는-시간)
+**한 군데를 고치면 약 10분, 두 군데면 약 28\~43분이 더 들어요.** 마무리 검토(디자인 리뷰, 리뷰 에이전트, 모든 페이지 다시 확인)를 한 번 더 하면 2\~3시간이 더 들어요. 프로킷 1판으로 프리셋을 만들 때 잰 값이고, 내가 결과를 보고 확인하는 시간은 따로예요. [고쳐 달라고 할 때마다 더 드는 시간](../reference/process-and-time.md#고쳐-달라고-할-때마다-더-드는-시간)
 
 </details>
 <!-- /b -->
@@ -301,9 +299,9 @@ Codex로 열었다면 대화창에 `/hooks`를 입력해 디자인 검사기 훅
 <details>
 <summary>만든 사람이 실제로 쓴 값</summary>
 
-2\~4장 프롬프트로 프리셋을 만든 라운드와 공개 전에 손본 라운드, 그 전에 원래 서비스를 조사하고 프리셋 팩을 만든 값이에요. 프롬프트에 없는 검토와 다듬기, 공개 전 손보기가 들어 있어서 위 최솟값보다 커요.
+프로킷 1판으로 만들 때 잰 값이에요. 2\~4장 프롬프트로 프리셋을 만든 값과 공개 전에 손본 값, 그 전에 원래 서비스를 조사하고 프리셋 팩을 만든 값이에요. 프롬프트에 없는 검토와 다듬기, 공개 전 손보기가 들어 있어서 위 최솟값보다 커요.
 
-| 라운드 | 시간 | 토큰 |
+| 한 일 | 시간 | 토큰 |
 |---|---|---|
 | 2\~3장 기획과 디자인(구성도 세 안을 보여 줄 때까지) | 약 <!-- v:preset.claudle.actual.plan.time -->18분<!-- /v --> | 약 <!-- v:preset.claudle.actual.plan.tokens -->39만<!-- /v -->(캐시 포함 약 <!-- v:preset.claudle.actual.plan.cached -->1,900만<!-- /v -->, API 요금 환산 약 <!-- v:preset.claudle.actual.plan.usd -->7<!-- /v -->달러) |
 | 4장 모든 화면(<!-- v:preset.claudle.pages -->13<!-- /v -->쪽과 겹쳐 뜨는 창, 검사 포함) | 약 <!-- v:preset.claudle.actual.screens.time -->2시간<!-- /v --> | 약 <!-- v:preset.claudle.actual.screens.tokens -->250만<!-- /v -->(캐시 포함 약 <!-- v:preset.claudle.actual.screens.cached -->1.3억<!-- /v -->, 약 <!-- v:preset.claudle.actual.screens.usd -->46<!-- /v -->달러) |
@@ -323,10 +321,10 @@ Codex로 열었다면 대화창에 `/hooks`를 입력해 디자인 검사기 훅
 
 ## 만든 기록
 
-- 2026-10-08 기준 pro-kit에 맞춰 썼어요.
+- 2026-10-08 기준 pro-kit(1판)에 맞춰 썼고, 2027-01에 안내를 2판에 맞게 고쳤어요. 시간과 비용은 1판으로 만들 때의 기록 그대로예요.
 - Claudle 프리셋은 Claude Code(<!-- v:meta.presetModel -->Opus 5.5<!-- /v -->)에 2\~4장 프롬프트를 그대로 넣어 프리셋 팩만으로 만들었어요. 1장의 프로젝트는 템플릿으로 미리 만들어 두었어요.
-- 먼저 2\~3장 라운드가 기획과 디자인을 채우고 소개 쪽(홈) 구성도 세 안을 보여 줬어요. 만든 사람이 A안을 고른 뒤 4장 라운드가 <!-- v:preset.claudle.pages -->13<!-- /v -->쪽과 겹쳐 뜨는 창을 만들었어요.
-- 이어서 검토 라운드에서 디자인 리뷰와 검사, 프리셋 팩 값과 맞추기, 다크 모드, 서비스 이름 정리, 코드 리뷰를 했어요. 만든 사람이 개발 서버에서 둘러보고 확인한 뒤 라운드를 닫았어요.
-- 공개 전에 손보기 라운드를 한 번 더 했어요. 프리셋 팩에 나중에 더한 모의 응답 규칙(HTML 카운터 위젯을 코드 블록으로 답하는 규칙)을 프리셋에 넣고, 프로젝트를 만들 때 생긴 기본 코드(대시보드 쪽과 그 링크) 중 쓰지 않는 것을 지운 뒤 정적 내보내기로 확인했어요. 만든 사람이 확인한 뒤 라운드를 닫았어요. 라운드마다 든 시간과 비용은 [시간과 비용](#시간과-비용)의 "만든 사람이 실제로 쓴 값"에 있어요.
+- 먼저 2\~3장으로 기획과 디자인을 채우고 소개 쪽(홈) 구성도 세 안을 봤어요. 만든 사람이 A안을 고른 뒤 4장으로 <!-- v:preset.claudle.pages -->13<!-- /v -->쪽과 겹쳐 뜨는 창을 만들었어요.
+- 이어서 디자인 리뷰와 검사, 프리셋 팩 값과 맞추기, 다크 모드, 서비스 이름 정리, 코드 리뷰를 했어요. 만든 사람이 개발 서버에서 둘러보고 확인했어요.
+- 공개 전에 한 번 더 손봤어요. 프리셋 팩에 나중에 더한 모의 응답 규칙(HTML 카운터 위젯을 코드 블록으로 답하는 규칙)을 프리셋에 넣고, 프로젝트를 만들 때 생긴 기본 코드(대시보드 쪽과 그 링크) 중 쓰지 않는 것을 지운 뒤 정적 내보내기로 확인했어요. 작업마다 든 시간과 비용은 [시간과 비용](#시간과-비용)의 "만든 사람이 실제로 쓴 값"에 있어요.
 - 5\~12장은 실행해 확인하지 않았어요. 그래서 5\~12장의 시간과 비용은 예상이에요.
 - 같은 프롬프트라도 결과는 매번 달라요. 튜토리얼 그림과 내 화면이 달라도 정상이에요.

@@ -11,13 +11,13 @@
   <text data-fill-role="ink" fill="#070707" x="56" y="133" font-size="18" font-weight="700" dominant-baseline="central">새 프로젝트</text>
   <rect data-fill-role="surface-tint" fill="#F7F7F7" x="40" y="160" width="340" height="52" rx="10"/>
   <text data-fill-role="muted" fill="#6B6B6B" x="52" y="186" font-size="13" font-weight="700" dominant-baseline="central">이럴 때</text>
-  <text data-fill-role="ink" fill="#070707" x="120" y="186" font-size="15" dominant-baseline="central">아직 코드가 없어요(PRD 필수)</text>
+  <text data-fill-role="ink" fill="#070707" x="120" y="186" font-size="15" dominant-baseline="central">아직 코드가 없어요</text>
   <rect data-fill-role="surface-tint" fill="#F7F7F7" x="40" y="220" width="340" height="52" rx="10"/>
   <text data-fill-role="muted" fill="#6B6B6B" x="52" y="246" font-size="13" font-weight="700" dominant-baseline="central">작업 위치</text>
   <text data-fill-role="ink" fill="#070707" x="120" y="246" font-size="15" dominant-baseline="central">pro-kit 옆의 새 폴더</text>
   <rect data-fill-role="surface-tint" fill="#FFF4BE" x="40" y="280" width="340" height="52" rx="10"/>
   <text data-fill-role="muted" fill="#6B6B6B" x="52" y="306" font-size="13" font-weight="700" dominant-baseline="central">먼저</text>
-  <text data-fill-role="ink" fill="#070707" x="120" y="306" font-size="15" dominant-baseline="central">PRD를 받고 스킬 구성을 골라요</text>
+  <text data-fill-role="ink" fill="#070707" x="120" y="306" font-size="15" dominant-baseline="central">만들 것을 말하고 스킬을 골라요</text>
   <rect data-fill-role="surface" data-stroke-role="rule" fill="#FFFFFF" stroke="#E6E6E6" stroke-width="1" x="408" y="108" width="364" height="244" rx="14"/>
   <rect data-fill-role="focus" fill="#070707" x="424" y="122" width="3" height="22" rx="1.5"/>
   <text data-fill-role="ink" fill="#070707" x="436" y="133" font-size="18" font-weight="700" dominant-baseline="central">초기 프로젝트</text>

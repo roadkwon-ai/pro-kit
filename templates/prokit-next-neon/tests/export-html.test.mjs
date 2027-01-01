@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { TEMPLATE_FILES } from "./helpers.mjs";
 
-const { copyFilter, findLeaks, imageLoader, main, parseArgs, patchNextConfig, resourceExcludedPaths, secretValues, staleRefs } = await import(
+const { copyFilter, findLeaks, imageLoader, main, parseArgs, patchNextConfig, secretValues, staleRefs } = await import(
   join(TEMPLATE_FILES, "scripts/export-html.mjs")
 );
 
@@ -58,12 +58,10 @@ test("이미지 로더: 하위 경로를 한 번만 붙이고 외부 주소는 �
   assert.equal((await load(""))({ src: "/images/a.webp" }), "/images/a.webp");
 });
 
-test("복사: 의존성·빌드 캐시·git·런타임 상태와 실제 Python 환경·등록한 resource 경로만 뺀다", () => {
+test("복사: 의존성·빌드 캐시·git·런타임 상태만 뺀다", () => {
   const root = "/p";
-  const keep = copyFilter(root, { excludedPaths: [".prokit/resource-cache", "tools/.venv"] });
-  for (const rel of ["node_modules", "apps/web/node_modules/x", ".git", "apps/web/.next", ".turbo", "html", "apps/web/out", ".prokit/resource-guard/clean.lock", "apps/web/.prokit"])
-    assert.equal(keep(join(root, rel)), false, rel);
-  for (const rel of [".prokit/resource-cache", ".prokit/resource-cache/a", "tools/.venv", "tools/.venv/lib/site.py", "apps/web/src/__pycache__", "apps/web/src/main.pyc"])
+  const keep = copyFilter(root);
+  for (const rel of ["node_modules", "apps/web/node_modules/x", ".git", "apps/web/.next", ".turbo", "html", "apps/web/out", ".prokit/screens", "apps/web/src/__pycache__", "apps/web/src/main.pyc"])
     assert.equal(keep(join(root, rel)), false, rel);
   for (const rel of ["apps/web/src/components/html", "apps/web/src/app/out", "packages/ui", ".claude/skills", "apps/web/.env", "dist", "apps/web/.cache"])
     assert.equal(keep(join(root, rel)), true, rel);
@@ -78,23 +76,6 @@ test("복사: pyvenv.cfg가 있는 Python 가상 환경을 제외한다", () => 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
-
-test("복사: resource 등록 경로 중 프로젝트 내부의 알려진 종류만 제외한다", () => {
-	const root = tree({
-		".dev-cycle.json": JSON.stringify({ resources: { roots: [
-			{ path: "tools/env", kind: "pythonVenv", lifetime: "project" },
-			{ path: "cache/build", kind: "buildCache" },
-			{ path: "/outside/env", kind: "pythonVenv" },
-			{ path: "docs", kind: "workspace" },
-			{ path: "../escape", kind: "managedTemp" },
-		] } }),
-	});
-	try {
-		assert.deepEqual(resourceExcludedPaths(root), ["tools/env", "cache/build"]);
-	} finally {
-		rmSync(root, { recursive: true, force: true });
-	}
 });
 
 test("비밀값: 공개 표시·NEXT_PUBLIC_·짧은 값·계정 없는 http 주소는 빼고, 작업 폴더 .env까지 값을 이름과 함께 모은다", () => {
@@ -193,44 +174,29 @@ cpSync(resolve("../../fixture-output"), "out", { recursive: true });
   });
 }
 
-for (const [where, want] of [["원본에 있으면 복사하지 않아 막히지 않는다", 0], ["복사본에 생기면 guard가 next build를 막고(exit 75) 이유를 알린다", 1]]) {
-  test(`내보내기: 살아 있는 정리 lock이 ${where}`, async (t) => {
-    // 자기 pid는 guard가 자기 lock으로 보므로 살아 있는 부모 pid를 쓴다
-    const lock = JSON.stringify({ pid: process.ppid, token: "cleaning" });
-    const inSource = want === 0;
-    const root = tree({
-      "apps/web/next.config.ts": BTS_CONFIG,
-      "html/index.html": "기존 결과",
-      "fixture-output/index.html": "<p>새 화면</p>",
-      ...(inSource ? { ".prokit/resource-guard/clean.lock": lock } : {}),
-      "bin/pnpm": `#!/usr/bin/env node
-const fs = require("node:fs");
-const args = process.argv.slice(2).join(" ");
-if (args === "install --prefer-offline") {
-  if (${!inSource}) {
-    fs.mkdirSync(".prokit/resource-guard", { recursive: true });
-    fs.writeFileSync(".prokit/resource-guard/clean.lock", ${JSON.stringify(lock)});
-  }
-  process.exit(0);
-}
-if (args !== "exec next build") process.exit(1);
-fs.cpSync(require("node:path").resolve("../../fixture-output"), "out", { recursive: true });
+test("내보내기: 빌드가 실패하면 먼저 만든 html/을 그대로 두고, 복사본은 늘 지운다", async (t) => {
+  const root = tree({
+    "apps/web/next.config.ts": BTS_CONFIG,
+    "html/index.html": "기존 결과",
+    "bin/pnpm": `#!/usr/bin/env node
+require("node:fs").appendFileSync(process.env.WHERE, process.cwd() + "\\n");
+process.exit(process.argv.slice(2).join(" ") === "install --prefer-offline" ? 0 : 1);
 `,
-    });
-    chmodSync(join(root, "bin/pnpm"), 0o755);
-    const errors = t.mock.method(console, "error", () => {});
-    const priorPath = process.env.PATH;
-    try {
-      process.env.PATH = `${join(root, "bin")}:${priorPath}`;
-      assert.equal(await main([], root), want);
-      const said = errors.mock.calls.map((c) => c.arguments.join(" ")).join("\n");
-      if (inSource) assert.doesNotMatch(said, /exit 75/);
-      else assert.match(said, /자원 guard가 next build 실행을 막았다\(exit 75\): resource-clean-running/);
-      assert.equal(readFileSync(join(root, "html/index.html"), "utf8"), inSource ? "<p>새 화면</p>" : "기존 결과");
-      assert.equal(existsSync(join(root, ".prokit/resource-guard/clean.lock")), inSource, "원본 lock은 그대로 둔다");
-    } finally {
-      process.env.PATH = priorPath;
-      rmSync(root, { recursive: true, force: true });
-    }
   });
-}
+  chmodSync(join(root, "bin/pnpm"), 0o755);
+  t.mock.method(console, "error", () => {});
+  const prior = { ...process.env };
+  try {
+    process.env.PATH = `${join(root, "bin")}:${prior.PATH}`;
+    process.env.WHERE = join(root, "where.txt");
+    assert.equal(await main([], root), 1);
+    assert.equal(readFileSync(join(root, "html/index.html"), "utf8"), "기존 결과");
+    const [copy] = readFileSync(process.env.WHERE, "utf8").split("\n");
+    assert.match(copy, /prokit-export-/);
+    assert.ok(!existsSync(copy));
+  } finally {
+    process.env.PATH = prior.PATH;
+    delete process.env.WHERE;
+    rmSync(root, { recursive: true, force: true });
+  }
+});

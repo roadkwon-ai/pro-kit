@@ -9,3 +9,5 @@ handbook/design/design-md.md #효과 :: 2026-09-30 DESIGN.md A/B 비교 실험�
 tutorials/reference/process-and-time.md 10분 넘게 아무 일도 없던 :: 실측에서 멈춘 구간을 빼는 기준(측정 방법)이라 한 곳에만 쓴다
 tutorials/reference/deploy.md 1분쯤 지나야 열려요 :: 문제 해결의 기다림 안내(GitHub Pages 반영)라 시간 값이 아니다
 handbook/deploy/github-pages.md 보통 1분 안 :: 절차의 기다림 안내(GitHub Pages 반영)라 시간 값이 아니다
+handbook/concepts/round-example.md # :: 2027-01-02에 실제로 돌린 일 하나의 기록(시간표, 명령 출력)과 만들 서비스의 규칙(10초 안 갱신)이라 바뀌지 않는다
+handbook/reference/verification.md #2판을 잰 결과 :: 2027-01-02에 잰 기록(과제마다 걸린 시간)이라 바뀌지 않는다

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { test } from "node:test";
-import { ADOPT_AUTH, ESLINT_IGNORES, FILES_DIR, ensureBiomeConfig, ensureClaudeHook, unknownHookCommands, ensureEslintIgnores, ensureGitignore, ensureTurboAgentGuidance, ensureTurboProxyEnv, formatWithBiome, TURBO_PROXY_ENV, preflight } from "../install.mjs";
-import { TEMPLATE, TEMPLATE_FILES } from "./helpers.mjs";
+import { ADOPT_AREAS, ESLINT_IGNORES, ensureBiomeConfig, ensureClaudeHook, ensureEslintIgnores, ensureGitHook, ensureGitignore, ensurePlaywright, ensureTurboAgentGuidance, ensureTurboDevOutput, ensureTurboProxyEnv, formatWithBiome, TURBO_PROXY_ENV, preflight } from "../install.mjs";
+import { makeRepo, TEMPLATE, TEMPLATE_FILES } from "./helpers.mjs";
 
 function fakeBts(prefix = "prokit-") {
   const root = mkdtempSync(join(tmpdir(), prefix));
@@ -45,7 +45,7 @@ test("설치: 파일·스킬 링크·Codex·Antigravity 에이전트·스크립�
   const root = fakeBts();
   const r = install(root);
   assert.equal(r.status, 0, r.stderr + r.stdout);
-  for (const f of ["AGENTS.md", "CLAUDE.md", "GLOSSARY.md", "scripts/dev-cycle.mjs", "docs/dev-workflow.md", ".agents/skills/prokit-dev-cycle/SKILL.md"]) {
+  for (const f of ["AGENTS.md", "CLAUDE.md", "GLOSSARY.md", "scripts/dev-cycle.mjs", "scripts/dev-cycle/check.mjs", "e2e/rig.mjs", ".agents/skills/prokit-dev-cycle/SKILL.md"]) {
     assert.ok(existsSync(join(root, f)), f);
   }
   const link = join(root, ".claude/skills/prokit-web");
@@ -64,21 +64,22 @@ test("설치: 파일·스킬 링크·Codex·Antigravity 에이전트·스크립�
   assert.equal(pkg.scripts["vercel:deploy"], "node scripts/vercel-deploy.mjs");
   assert.equal(pkg.scripts.release, "node scripts/release.mjs");
   assert.equal(pkg.scripts["export:html"], "node scripts/export-html.mjs");
-  assert.equal(pkg.scripts["resource:check"], "node scripts/resource-guard.mjs check");
-  assert.equal(pkg.scripts["resource:clean"], "node scripts/resource-guard.mjs clean");
-  assert.equal(pkg.scripts["delegation:capture"], "node scripts/delegation.mjs capture");
-  assert.equal(pkg.scripts["delegation:validate"], "node scripts/delegation.mjs validate");
-  for (const [name, original] of Object.entries({ dev: "next dev", "dev:web": "turbo run dev --filter @fake/web", build: "turbo run build" })) {
-    assert.equal(pkg.scripts[`prokit:original:${name}`], original, name);
-    assert.equal(pkg.scripts[`prokit:resource:${name}`], `node scripts/resource-guard.mjs run --kind ${name.replace(":", "-")} -- pnpm run prokit:original:${name}`, name);
-    assert.equal(pkg.scripts[name], `pnpm run prokit:resource:${name}`, name);
-  }
-  const hooks = JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8")).hooks.SessionStart;
-  assert.deepEqual(hooks, [{ hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/scripts/load-keys.mjs"' }] }, { hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/scripts/dev-cycle.mjs" compact-log' }] }]);
+  assert.equal(pkg.scripts.dev, "next dev", "앱의 명령은 바꾸지 않는다");
+  const { hooks } = JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8"));
+  const cycle = { type: "command", command: 'node "$CLAUDE_PROJECT_DIR/scripts/dev-cycle.mjs" hook', timeout: 20 };
+  assert.deepEqual(hooks, {
+    SessionStart: [{ hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/scripts/load-keys.mjs"' }] }, { hooks: [cycle] }],
+    UserPromptSubmit: [{ hooks: [cycle] }],
+    PreToolUse: [{ matcher: "Bash", hooks: [cycle] }],
+    SubagentStart: [{ matcher: "prokit-.*", hooks: [cycle] }],
+    SubagentStop: [{ matcher: "prokit-.*", hooks: [cycle] }],
+    Stop: [{ hooks: [cycle] }],
+  });
   // vercel deploy는 .gitignore를 따르지 않는다. 로컬 .env가 배포 소스에 올라가지 않게 한다
   assert.match(readFileSync(join(root, ".vercelignore"), "utf8"), /^\.env$\n^\.env\.\*$\n^!\.env\.schema$/m);
   assert.ok(existsSync(join(root, "skills.manifest.json")));
   assert.match(r.stdout, /--skip-skills\) → 나중에 pnpm skills:setup/);
+  assert.match(r.stdout, /경고: @playwright\/test가 없다 → pnpm add -D @playwright\/test/, "네트워크로 받는 것은 건너뛰고 알린다");
   assert.equal(pkg.scripts.check, "biome check --write .");
   const cfg = JSON.parse(readFileSync(join(root, ".dev-cycle.json"), "utf8"));
   assert.equal(cfg.defaultBranch, "master");
@@ -90,7 +91,7 @@ test("설치: 파일·스킬 링크·Codex·Antigravity 에이전트·스크립�
   assert.equal(cfg.commands.dbPush, undefined);
   assert.equal(cfg.commands.test, undefined);
   const ignored = readFileSync(join(root, ".gitignore"), "utf8").split("\n");
-  for (const l of ["tasks/evidence/", ".omc/", ".omx/", ".prokit/", ".claude/settings.local.json", ".env.*", "!.env.schema", "**/.impeccable/review/", "/html/", "/.taste-skill/"]) assert.ok(ignored.includes(l), `.gitignore에 ${l} 없음`);
+  for (const l of [".omc/", ".omx/", ".prokit/", ".claude/settings.local.json", ".env.*", "!.env.schema", "**/.impeccable/review/", "/html/", "/.taste-skill/"]) assert.ok(ignored.includes(l), `.gitignore에 ${l} 없음`);
   assert.equal(cfg.brain, "none", "두뇌는 기본 none(기본 AI)");
   assert.equal(cfg.simplicity, "none");
   // status는 외부 스킬 업데이트를 확인한다. 테스트가 GitHub에 가지 않게 확인을 끈다.
@@ -98,24 +99,36 @@ test("설치: 파일·스킬 링크·Codex·Antigravity 에이전트·스크립�
   writeFileSync(join(root, "node_modules/.cache/skills-update.json"), '{"mode":"off"}');
   const dc = spawnSync(process.execPath, ["scripts/dev-cycle.mjs", "status"], { cwd: root, encoding: "utf8" });
   assert.equal(dc.status, 0);
-  assert.match(dc.stdout, /활성 라운드 없음/);
+  assert.match(dc.stdout, /진행 중인 일이 없다/);
   assert.deepEqual(JSON.parse(readFileSync(join(root, "node_modules/.cache/skills-update.json"), "utf8")), { mode: "off" }, "확인을 끄면 원격을 보지 않는다");
 });
 
-test("설치기: 이미 설치된 프로젝트에는 resource 명령만 더하고 사용자가 정한 원본 명령은 바꾸지 않는다", () => {
+test("다른 판의 하네스가 있으면 섞어 넣지 않고 --upgrade를 안내한다. --diff는 차이를 보여 준다", () => {
   const root = fakeBts();
-  assert.equal(install(root).status, 0);
-  const p = join(root, "package.json");
-  const pkg = JSON.parse(readFileSync(p, "utf8"));
-  pkg.scripts.dev = "my-custom-dev";
-  delete pkg.scripts["resource:check"];
-  writeFileSync(p, `${JSON.stringify(pkg, null, "\t")}\n`);
+  mkdirSync(join(root, "scripts"));
+  writeFileSync(join(root, "scripts/dev-cycle.mjs"), "// 옛 판\n");
+  const before = snapshot(root);
   const r = install(root);
-  assert.equal(r.status, 0, r.stderr + r.stdout);
-  const after = JSON.parse(readFileSync(p, "utf8"));
-  assert.equal(after.scripts.dev, "my-custom-dev");
-  assert.equal(after.scripts["resource:check"], "node scripts/resource-guard.mjs check");
-  assert.match(r.stdout, /기존 설치본: resource 래퍼 전환은 H 라운드에서/);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /다른 판의 프로킷 하네스가 있다.*--upgrade --diff로 미리 보고/);
+  assert.equal(install(root, "--diff").status, 0);
+  assert.deepEqual(snapshot(root), before);
+});
+
+test("Playwright: 이미 있으면 두고, 없으면 그 프로젝트의 패키지 관리자로 받는다", () => {
+  const root = mkdtempSync(join(tmpdir(), "pw-"));
+  const pkg = (x) => writeFileSync(join(root, "package.json"), JSON.stringify(x));
+  pkg({});
+  const command = () => ensurePlaywright(root, { dryRun: true });
+  assert.equal(command(), "pnpm add -D @playwright/test");
+  writeFileSync(join(root, "pnpm-workspace.yaml"), "");
+  assert.equal(command(), "pnpm add -D -w @playwright/test");
+  for (const [lock, want] of [["package-lock.json", "npm install -D @playwright/test"], ["bun.lock", "bun add -d @playwright/test"], ["yarn.lock", "yarn add -D @playwright/test"]]) {
+    writeFileSync(join(root, lock), "");
+    assert.equal(command(), want);
+  }
+  pkg({ devDependencies: { "@playwright/test": "1" } });
+  assert.equal(command(), null);
 });
 
 test("두 번째 실행은 아무것도 바꾸지 않는다 (멱등)", () => {
@@ -132,15 +145,15 @@ test("두 번째 실행은 아무것도 바꾸지 않는다 (멱등)", () => {
   assert.doesNotMatch(install(root, "--diff").stdout, /^[-+]{3} .*\.dev-cycle\.json/m);
 });
 
-test("--diff는 프로젝트가 채운 용어집·서비스 문서·할 일 목록의 diff를 보이지 않는다", () => {
+test("--diff는 프로젝트가 채운 용어집·서비스 문서·시험 계정의 diff를 보이지 않는다", () => {
   const root = fakeBts();
   assert.equal(install(root).status, 0);
   writeFileSync(join(root, "GLOSSARY.md"), "# 용어집\n- 주문: 사용자가 낸 매수·매도\n");
-  writeFileSync(join(root, "tasks/todo.md"), "# 작업\n- [ ] 백로그\n");
+  writeFileSync(join(root, "e2e/rig.mjs"), "// 이 프로젝트의 로그인\n");
   const out = install(root, "--diff").stdout;
   assert.match(out, /^GLOSSARY\.md: 프로젝트가 채우는 파일, 유지\(옮기지 않는다\)$/m);
-  assert.match(out, /^tasks\/todo\.md: 프로젝트가 채우는 파일, 유지/m);
-  assert.doesNotMatch(out, /^[-+]{3} .*(GLOSSARY\.md|tasks\/todo\.md)/m);
+  assert.match(out, /^e2e\/rig\.mjs: 프로젝트가 채우는 파일, 유지/m);
+  assert.doesNotMatch(out, /^[-+]{3} .*(GLOSSARY\.md|rig\.mjs)/m);
   assert.match(out, /유지\(템플릿과 다름\) 없음/);
 });
 
@@ -154,18 +167,11 @@ test("기존 AGENTS.md는 보존하고 템플릿 블록을 한 번만 덧붙인�
   assert.equal(s.split("<!-- prokit-template:start -->").length - 1, 1);
 });
 
-test("옛 bts-template 블록이 있으면 덧붙이지 않고, 옛 bts-* 이름을 경고한다", () => {
+test("옛 bts-template 블록이 있으면 새 블록을 덧붙이지 않는다(--upgrade가 바꾼다)", () => {
   const root = fakeBts();
   const old = "# 기존 규칙\n<!-- bts-template:start -->\n옛 블록\n<!-- bts-template:end -->\n";
   writeFileSync(join(root, "AGENTS.md"), old);
-  mkdirSync(join(root, ".agents/skills/bts-web"), { recursive: true });
-  mkdirSync(join(root, ".claude/agents"), { recursive: true });
-  writeFileSync(join(root, ".claude/agents/bts-reviewer.md"), "x\n");
-  const preview = install(root, "--diff");
-  assert.match(preview.stdout, /유지\(템플릿과 다름\) [^\n]*AGENTS\.md/);
-  assert.match(preview.stdout, /옛 이름이 남아 있다: \.agents\/skills\/bts-web, \.claude\/agents\/bts-reviewer\.md/);
-  const r = install(root);
-  assert.match(r.stdout, /옛 이름이 남아 있다/);
+  assert.equal(install(root).status, 0);
   assert.equal(readFileSync(join(root, "AGENTS.md"), "utf8"), old);
 });
 
@@ -187,6 +193,18 @@ test("사전 점검 실패는 exit 1이고 파일을 만들지 않는다", () =>
   const noNext = fakeBts();
   writeFileSync(join(noNext, "apps/web/package.json"), "{}");
   assert.equal(install(noNext).status, 1);
+
+  // 하위 폴더에 설치하면 바뀐 코드의 경로가 어긋나 아무것도 걸리지 않는다
+  const top = mkdtempSync(join(tmpdir(), "mono-"));
+  execFileSync("git", ["init", "-q"], { cwd: top });
+  const sub = join(top, "front");
+  mkdirSync(join(sub, "apps/web"), { recursive: true });
+  writeFileSync(join(sub, "package.json"), "{}");
+  writeFileSync(join(sub, "apps/web/package.json"), JSON.stringify({ dependencies: { next: "16" } }));
+  const deep = install(sub);
+  assert.equal(deep.status, 1);
+  assert.match(deep.stderr, /git 저장소의 하위 폴더다/);
+  assert.equal(existsSync(join(sub, "AGENTS.md")), false);
 });
 
 test("도메인 스킬(Claude·Codex 공용): 템플릿 문서가 모두 언급한다", () => {
@@ -206,7 +224,6 @@ test("도메인 스킬(Claude·Codex 공용): 템플릿 문서가 모두 언급�
 test("biome.json: 벤더 스킬, 도구 상태 파일, 생성물을 빼고 shadcn 두 파일에만 a11y 3개를 끈다 (한 번만)", () => {
   const ignores = [
     "!.agents/skills", "!.agents/agents", "!skills-lock.json", "!**/.omc", "!**/.omx", "!**/.prokit", "!**/.impeccable", "!**/.hallmark", "!**/.tastemaker", "!.claude", "!.codex",
-    "!tasks/evidence",
     "!packages/db/src/migrations", "!packages/db/src/schema/auth.ts", "!apps/web/src/env.ts", "!packages/db/src/env.ts",
     "!html", "!**/.well-known/workflow", "!**/*.md",
   ];
@@ -323,26 +340,25 @@ test("ESLint(adopt): flat config의 globalIgnores에 벤더 스킬과 하네스 
   assert.equal(ensureEslintIgnores(root), "manual");
 });
 
-const IMPECCABLE_IGNORES = ["**/.impeccable/config.local.json", "**/.impeccable/hook.cache.json", "**/.impeccable/hook.pending.json", "**/.impeccable/*.png", "**/.impeccable/review/", "**/.impeccable/questions/"];
-
-test(".claude/settings.json: 프로젝트의 옛 dev-cycle.mjs가 모르는 훅은 넣지 않고(넣으면 모든 Bash가 막힌다), 러너를 옮기면 넣는다", () => {
-  const root = mkdtempSync(join(tmpdir(), "hook-stale-"));
-  mkdirSync(join(root, "scripts"));
-  const runner = join(root, "scripts/dev-cycle.mjs");
-  writeFileSync(runner, 'if (cmd === "skill-log") {}\nif (cmd === "edit-guard") {}\n');
-  assert.deepEqual(unknownHookCommands(root), ["shell-guard", "compact-log"]);
-  assert.equal(ensureClaudeHook(root), true);
-  const cur = JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8"));
-  assert.deepEqual(cur.hooks.PreToolUse.map((g) => g.matcher), ["Edit|Write|MultiEdit|NotebookEdit"]);
-  assert.equal(cur.hooks.PreCompact, undefined);
-  assert.equal(cur.hooks.PostToolUse.length, 1);
-  writeFileSync(runner, readFileSync(join(FILES_DIR, "scripts/dev-cycle.mjs"), "utf8"));
-  assert.deepEqual(unknownHookCommands(root), []);
-  assert.equal(ensureClaudeHook(root), true);
-  assert.deepEqual(JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8")).hooks.PreToolUse.map((g) => g.matcher), ["Edit|Write|MultiEdit|NotebookEdit", "Bash"]);
-  assert.match(JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8")).hooks.PreCompact[0].hooks[0].command, /dev-cycle\.mjs" compact-log$/);
-  assert.ok(JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8")).hooks.SessionStart.some((g) => /dev-cycle\.mjs" compact-log$/.test(g.hooks[0].command)));
+test("turbo.json: 빌드 출력에서 개발 서버 폴더를 한 번만 뺀다", () => {
+  const root = mkdtempSync(join(tmpdir(), "turbo-dev-"));
+  const p = join(root, "turbo.json");
+  assert.equal(ensureTurboDevOutput(root), null, "turbo.json 없음");
+  const text = '{\n  "tasks": {\n    "build": {\n      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]\n    }\n  }\n}\n';
+  writeFileSync(p, text);
+  assert.equal(ensureTurboDevOutput(root, { dryRun: true }), "added");
+  assert.equal(readFileSync(p, "utf8"), text);
+  assert.equal(ensureTurboDevOutput(root), "added");
+  assert.deepEqual(JSON.parse(readFileSync(p, "utf8")).tasks.build.outputs, ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]);
+  assert.equal(ensureTurboDevOutput(root), null);
+  writeFileSync(p, '{ "tasks": { "build": { "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"] }, "web#build": { "outputs": [\n ".next/**"\n] } } }\n');
+  assert.equal(ensureTurboDevOutput(root), "added", "작업이 여럿이면 빠진 것만 고친다");
+  assert.deepEqual(Object.values(JSON.parse(readFileSync(p, "utf8")).tasks).map((t) => t.outputs.filter((o) => o === "!.next/dev/**").length), [1, 1]);
+  writeFileSync(p, '{ "tasks": { "build": { "outputs": ["dist/**"] } } }\n');
+  assert.equal(ensureTurboDevOutput(root), null, "Next 출력이 없으면 둔다");
 });
+
+const IMPECCABLE_IGNORES = ["**/.impeccable/config.local.json", "**/.impeccable/hook.cache.json", "**/.impeccable/hook.pending.json", "**/.impeccable/*.png", "**/.impeccable/review/", "**/.impeccable/questions/"];
 
 test(".claude/settings.json: 키 훅은 다른 키와 훅을 두고 한 번만 더한다. 읽지 못하면 null", () => {
   const root = mkdtempSync(join(tmpdir(), "hook-"));
@@ -356,26 +372,17 @@ test(".claude/settings.json: 키 훅은 다른 키와 훅을 두고 한 번만 �
   assert.equal(ensureClaudeHook(root), false);
   const cur = JSON.parse(readFileSync(p, "utf8"));
   assert.deepEqual(cur.enabledPlugins, { "a@b": true });
-  assert.deepEqual(cur.hooks.Stop, [other]);
+  assert.deepEqual(cur.hooks.Stop[0], other);
   assert.equal(cur.hooks.SessionStart.length, 3);
   assert.deepEqual(cur.hooks.SessionStart[0], other);
-  assert.deepEqual(cur.hooks.PostToolUse, [{ matcher: "Skill|Read", hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/scripts/dev-cycle.mjs" skill-log' }] }]);
-  assert.deepEqual(cur.hooks.PreToolUse, [{ matcher: "Edit|Write|MultiEdit|NotebookEdit", hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/scripts/dev-cycle.mjs" edit-guard' }] }, { matcher: "Bash", hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/scripts/dev-cycle.mjs" shell-guard' }] }]);
-  // 옛 설치본에는 빠진 훅만 더한다
-  delete cur.hooks.PostToolUse;
+  assert.deepEqual([cur.hooks.Stop.length, cur.hooks.PreToolUse[0].matcher], [2, "Bash"]);
+  // 빠진 것만 더한다
   delete cur.hooks.PreToolUse;
   writeFileSync(p, JSON.stringify(cur));
   assert.equal(ensureClaudeHook(root), true);
   const again = JSON.parse(readFileSync(p, "utf8"));
-  assert.equal(again.hooks.SessionStart.length, 3);
-  assert.equal(again.hooks.PostToolUse.length, 1);
-  assert.equal(again.hooks.PreToolUse.length, 2);
-  // shell-guard가 없던 설치본에는 그 훅만 더한다
-  again.hooks.PreToolUse.pop();
-  writeFileSync(p, JSON.stringify(again));
-  assert.equal(ensureClaudeHook(root), true);
-  assert.deepEqual(JSON.parse(readFileSync(p, "utf8")).hooks.PreToolUse.map((g) => g.matcher), ["Edit|Write|MultiEdit|NotebookEdit", "Bash"]);
-  for (const bad of ["{ broken", "null", "[]", '{"hooks":"x"}', '{"hooks":{"SessionStart":{}}}', '{"hooks":{"PostToolUse":{}}}', '{"hooks":{"PreToolUse":{}}}']) {
+  assert.deepEqual([again.hooks.SessionStart.length, again.hooks.Stop.length, again.hooks.PreToolUse.length], [3, 2, 1]);
+  for (const bad of ["{ broken", "null", "[]", '{"hooks":"x"}', '{"hooks":{"SessionStart":{}}}', '{"hooks":{"Stop":{}}}', '{"hooks":{"PreToolUse":{}}}']) {
     writeFileSync(p, bad);
     assert.equal(ensureClaudeHook(root), null, bad);
     assert.equal(readFileSync(p, "utf8"), bad);
@@ -385,7 +392,7 @@ test(".claude/settings.json: 키 훅은 다른 키와 훅을 두고 한 번만 �
 test(".gitignore: 없는 줄만 더하고, 슬래시 표기가 달라도 같은 항목으로 본다", () => {
   const root = mkdtempSync(join(tmpdir(), "gi-"));
   const p = join(root, ".gitignore");
-  writeFileSync(p, "node_modules\n.omc\n/tasks/evidence/\n.claude/settings.local.json\n.env.*\n!.env.schema\n!.env.example\nhtml\n.taste-skill\n**/.hallmark/shots/\n**/.hallmark/preflight.json");
+  writeFileSync(p, "node_modules\n.omc\n.claude/settings.local.json\n.env.*\n!.env.schema\n!.env.example\nhtml\n.taste-skill\n**/.hallmark/shots/\n**/.hallmark/preflight.json");
   writeFileSync(p, `${readFileSync(p, "utf8")}\n${IMPECCABLE_IGNORES.join("\n")}`);
   assert.deepEqual(ensureGitignore(root), [".omx/", ".prokit/"]);
   assert.ok(readFileSync(p, "utf8").endsWith("\n\n# OMC·OMX·pro-kit 런타임 상태\n.omx/\n.prokit/\n"));
@@ -424,7 +431,7 @@ test("런타임 메타데이터: git은 추적하지 않고 Biome은 검사하�
   ensureGitignore(gitRoot);
   assert.deepEqual(ensureGitignore(gitRoot), []);
   assert.equal(spawnSync("git", ["init", "-q"], { cwd: gitRoot }).status, 0);
-  for (const file of [".prokit/public-sentinel.json", "tasks/evidence/public-sentinel.json"]) {
+  for (const file of [".prokit/public-sentinel.json"]) {
     mkdirSync(dirname(join(gitRoot, file)), { recursive: true });
     writeFileSync(join(gitRoot, file), "public sentinel\n");
     assert.equal(spawnSync("git", ["check-ignore", "-q", file], { cwd: gitRoot }).status, 0, `${file}가 무시되지 않음`);
@@ -435,13 +442,13 @@ test("런타임 메타데이터: git은 추적하지 않고 Biome은 검사하�
   const originalBiome = '{\n\t"files": {\n\t\t"includes": ["**", "!**/.next"]\n\t},\n\t"linter": { "enabled": false }\n}\n';
   writeFileSync(biome, originalBiome);
   const biomePreview = ensureBiomeConfig(biomeRoot, { dryRun: true });
-  for (const excluded of ["!**/.prokit", "!tasks/evidence"]) assert.ok(biomePreview.includes(excluded), `${excluded}가 미리 보기에 없음`);
+  for (const excluded of ["!**/.prokit"]) assert.ok(biomePreview.includes(excluded), `${excluded}가 미리 보기에 없음`);
   assert.equal(readFileSync(biome, "utf8"), originalBiome);
   ensureBiomeConfig(biomeRoot);
   const cfg = JSON.parse(readFileSync(biome, "utf8"));
   assert.deepEqual(cfg.files.includes.slice(0, 2), ["**", "!**/.next"]);
   assert.equal(cfg.linter.enabled, false);
-  for (const excluded of ["!**/.prokit", "!tasks/evidence"]) assert.ok(cfg.files.includes.includes(excluded), `${excluded}가 Biome 제외에 없음`);
+  for (const excluded of ["!**/.prokit"]) assert.ok(cfg.files.includes.includes(excluded), `${excluded}가 Biome 제외에 없음`);
   assert.deepEqual(ensureBiomeConfig(biomeRoot), []);
 });
 
@@ -457,6 +464,16 @@ test("설치기: CDPATH가 있어도 실행되고, 루트 package.json이 없으
   assert.equal(r2.status, 1);
   assert.match(r2.stderr, /package\.json/);
   assert.equal(existsSync(join(root, "AGENTS.md")), false);
+});
+
+test("설치기: 끊긴 링크를 따라 프로젝트 밖에 파일을 만들지 않는다", () => {
+  const root = fakeBts();
+  const outside = join(mkdtempSync(join(tmpdir(), "outside-")), "CLAUDE.md");
+  symlinkSync(outside, join(root, "CLAUDE.md"));
+  const r = install(root);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(!existsSync(outside));
+  assert.match(r.stdout, /CLAUDE\.md\(끊긴 링크\)/);
 });
 
 test("설치기: 깨진 스킬 링크가 있으면 충돌로 보고하고 계속한다", () => {
@@ -559,13 +576,6 @@ test("설치기: 고른 값은 복사 전에 확인하고, --skip-skills여도 .
   assert.equal(install(root, "--matt").status, 1, "값이 빠진 인자를 프로젝트 경로로 보지 않는다");
   assert.match(install(root, "--brain=superpowers").stderr, /--brain superpowers처럼 = 없이/, "= 형식을 조용히 무시하지 않는다");
   assert.deepEqual(snapshot(root), before);
-  // 기존 프로젝트의 옛 판 skills-setup.mjs는 덮어쓰지 않으므로 --brain을 모른다고 알린다.
-  mkdirSync(join(root, "scripts"), { recursive: true });
-  writeFileSync(join(root, "scripts/skills-setup.mjs"), 'const o = argv.includes("--optional");\n');
-  const old = spawnSync("bash", [join(TEMPLATE, "install.sh"), root, "--diff", "--brain", "none"], { encoding: "utf8" });
-  assert.match(old.stdout, /^경고: 이 프로젝트의 scripts\/skills-setup\.mjs는 --brain·--simplicity·--ui-skill·--matt\(또는 두뇌 여러 개\)를 모르는 옛 판이다/m);
-  rmSync(join(root, "scripts"), { recursive: true });
-
   const diff = spawnSync("bash", [join(TEMPLATE, "install.sh"), root, "--diff", "--brain", "superpowers"], { encoding: "utf8" });
   assert.equal(diff.status, 0, diff.stderr);
   assert.match(diff.stdout, /^\.dev-cycle\.json 기록 예정: brain superpowers/m);
@@ -575,41 +585,22 @@ test("설치기: 고른 값은 복사 전에 확인하고, --skip-skills여도 .
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /^\.dev-cycle\.json 기록: brain superpowers, simplicity ponytail$/m);
   assert.match(r.stdout, /i-have-adhd는 \/i-have-adhd/);
-  // 화면 디자인 보조는 매니페스트 guide로 안내한다(묶음을 더해도 설치기는 그대로다)
-  assert.match(r.stdout, /화면 디자인 보조 taste: 주 UI 스킬 흐름에 더한다\. 쓰기 전에 \.agents\/skills\/prokit-ui\/references\/taste\.md를 읽는다/);
-  assert.match(r.stdout, /화면 디자인 보조 landing: .*references\/addon-landing\.md를 읽는다/);
-  assert.doesNotMatch(r.stdout, /화면 디자인 보조 i-have-adhd/);
   const text = readFileSync(join(root, ".dev-cycle.json"), "utf8");
   assert.match(text, /^\{\n\s+"brain": "superpowers",\n\s+"simplicity": "ponytail",\n/, "맨 앞 키의 값만 바꾼다");
   assert.equal(install(root, "--simplicity", "caveman").status, 0, "다시 실행해 값만 바꾼다");
   const cfg = JSON.parse(readFileSync(join(root, ".dev-cycle.json"), "utf8"));
   assert.deepEqual([cfg.brain, cfg.simplicity], ["superpowers", "caveman"]);
-  // 두뇌 여럿은 배열로 기록한다. 그 전 판 skills-setup.mjs(--brain은 알지만 배열은 모름)가 남아 있으면 알린다.
+  // 두뇌 여럿은 배열로 기록한다
   const multi = install(root, "--brain", "openspec,superpowers");
   assert.equal(multi.status, 0, multi.stdout + multi.stderr);
   assert.match(multi.stdout, /^\.dev-cycle\.json 기록: brain openspec,superpowers$/m);
   assert.deepEqual(JSON.parse(readFileSync(join(root, ".dev-cycle.json"), "utf8")).brain, ["openspec", "superpowers"]);
-  writeFileSync(join(root, "scripts/skills-setup.mjs"), 'const b = argv.indexOf("--brain");\n');
-  const oldMulti = spawnSync("bash", [join(TEMPLATE, "install.sh"), root, "--diff", "--brain", "openspec,superpowers"], { encoding: "utf8" });
-  assert.match(oldMulti.stdout, /^경고: [^\n]*두뇌 여러 개[^\n]*옛 판이다/m);
-  const oldSingle = spawnSync("bash", [join(TEMPLATE, "install.sh"), root, "--diff", "--brain", "openspec"], { encoding: "utf8" });
-  assert.doesNotMatch(oldSingle.stdout, /옛 판이다/, "--brain을 아는 판에 하나만 주면 경고하지 않는다");
-  const oldUi = spawnSync("bash", [join(TEMPLATE, "install.sh"), root, "--diff", "--ui-skill", "hallmark"], { encoding: "utf8" });
-  assert.match(oldUi.stdout, /^경고: [^\n]*--ui-skill[^\n]*옛 판이다/m, "--ui-skill을 모르는 판이면 알린다");
-  rmSync(join(root, "scripts/skills-setup.mjs"));
-  // UI 스킬: 여럿이면 배열로 기록하고, 다음 할 일은 고른 스킬에 맞춘다(impeccable 훅 안내는 impeccable을 골랐을 때만)
+  // UI 스킬도 여럿이면 배열로 기록한다
   const ui = install(root, "--ui-skill", "hallmark");
-  assert.equal(ui.status, 0, ui.stdout + ui.stderr);
   assert.match(ui.stdout, /^\.dev-cycle\.json 기록: uiSkill hallmark$/m);
-  assert.doesNotMatch(ui.stdout, /impeccable hooks on/);
-  assert.match(ui.stdout, /^ {2}4\. 첫 UI 라운드에서 prokit-ui의 기획 단계로 PRODUCT\.md를 만든다 \(UI 스킬: hallmark\. 단계마다 할 일은 prokit-ui references\/<이름>-map\.md\)$/m);
-  const both = install(root, "--ui-skill", "impeccable,hallmark");
-  assert.equal(both.status, 0, both.stdout + both.stderr);
+  assert.equal(install(root, "--ui-skill", "impeccable,hallmark").status, 0);
   assert.deepEqual(JSON.parse(readFileSync(join(root, ".dev-cycle.json"), "utf8")).uiSkill, ["impeccable", "hallmark"]);
-  assert.match(both.stdout, /^ {2}3\. 개발자마다 한 번 [^\n]*impeccable hooks on/m);
-  assert.match(both.stdout, /^ {2}5\. 첫 UI 라운드에서 prokit-ui의 기획 단계로 PRODUCT\.md를 만든다 \(UI 스킬: impeccable, hallmark/m);
-  const none = install(root, "--ui-skill", "none");
-  assert.match(none.stdout, /^ {2}4\. 첫 UI 라운드에서 [^\n]*\(UI 스킬: 없음\(기본 AI: frontend-design과 게슈탈트 지침\)\. 단계마다 할 일은 prokit-ui references\/none-map\.md\)$/m, "UI 스킬이 없어도 같은 단계로 간다");
+  assert.match(ui.stdout, /기획부터 해줘/, "PRD가 없어도 시작하는 법을 알린다");
 });
 
 test("--diff는 미리 보기라 파일을 쓰지 않고 더할 항목만 보여 준다", () => {
@@ -620,7 +611,7 @@ test("--diff는 미리 보기라 파일을 쓰지 않고 더할 항목만 보여
   assert.deepEqual(snapshot(root), before);
   assert.match(r.stdout, /^파일: 복사 예정 .*scripts\/dev-cycle\.mjs/m);
   assert.match(r.stdout, /^package\.json scripts 추가 예정: dev-cycle/m);
-  assert.match(r.stdout, /^\.gitignore 추가 예정: tasks\/evidence\//m);
+  assert.match(r.stdout, /^\.gitignore 추가 예정: \.omc\//m);
   assert.match(r.stdout, /^biome\.json 추가 예정: !\.agents\/skills/m);
   assert.match(r.stdout, /^turbo\.json 추가 예정: 없음/m);
   assert.doesNotMatch(r.stdout, /스킬·플러그인/);
@@ -651,23 +642,23 @@ test("adopt: Better-T-Stack이 아닌 Next.js 프로젝트에 하네스만 더�
   assert.match(plain.stderr, /--adopt로 하네스만 설치한다/);
   const r = install(root, "--adopt");
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  for (const s of ["prokit-dev-cycle", "prokit-verify", "prokit-web", "prokit-ui", "prokit-skills-update"]) assert.ok(existsSync(join(root, ".agents/skills", s, "SKILL.md")), s);
+  for (const s of ["prokit-dev-cycle", "prokit-web", "prokit-ui", "prokit-skills-update"]) assert.ok(existsSync(join(root, ".agents/skills", s, "SKILL.md")), s);
   for (const s of ["prokit-api", "prokit-db", "prokit-deploy", "prokit-pack-use"]) assert.equal(existsSync(join(root, ".agents/skills", s)), false, `${s}는 Better-T-Stack 전용`);
   for (const f of ["apps", "docs/adr", ".vercelignore", "scripts/vercel-deploy.mjs", "scripts/export-html.mjs", "scripts/release.mjs"]) assert.equal(existsSync(join(root, f)), false, f);
-  for (const f of ["scripts/dev-cycle.mjs", "scripts/skills-setup.mjs", "scripts/sync-agents.mjs", "docs/dev-workflow.md", "tasks/todo.md", ".claude/agents/prokit-reviewer.md", ".codex/agents/prokit-reviewer.toml"]) assert.ok(existsSync(join(root, f)), f);
+  for (const f of ["scripts/dev-cycle.mjs", "scripts/skills-setup.mjs", "scripts/sync-agents.mjs", "scripts/dev-cycle/check.mjs", "e2e/rig.mjs", ".claude/agents/prokit-reviewer.md", ".codex/agents/prokit-reviewer.toml"]) assert.ok(existsSync(join(root, f)), f);
   const agents = readFileSync(join(root, "AGENTS.md"), "utf8");
   assert.match(agents, /^# 우리 팀 규칙\n/, "기존 AGENTS.md는 보존한다");
-  assert.match(agents, /프로킷 하네스만 먼저 설치했다/, "adopt 블록을 덧붙인다");
-  assert.doesNotMatch(agents, /Better-T-Stack으로 만든 Next\.js 풀스택 앱이다/);
+  assert.match(agents, /프로킷 하네스만 들였다/, "adopt 블록을 덧붙인다");
+  assert.doesNotMatch(agents, /Better-T-Stack으로 만든 Next\.js 앱이다/);
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  assert.equal(pkg.scripts.dev, "next dev", "원본 명령에 resource 래퍼를 씌우지 않는다");
+  assert.equal(pkg.scripts.dev, "next dev", "앱의 명령은 바꾸지 않는다");
   assert.equal(pkg.scripts.release, "semantic-release", "같은 이름의 기존 스크립트는 그대로 둔다");
   assert.equal(pkg.scripts["dev-cycle"], "node scripts/dev-cycle.mjs");
   for (const k of ["vercel:deploy", "export:html"]) assert.equal(k in pkg.scripts, false, k);
   const biome = JSON.parse(readFileSync(join(root, "biome.json"), "utf8"));
   assert.deepEqual(biome.files.includes.slice(0, 4), ["**", "!.agents", "!.claude", "!.codex"], "하네스·벤더 파일만 그 프로젝트 Biome 검사에서 뺀다");
   assert.ok(biome.files.includes.includes("!scripts/dev-cycle.mjs"));
-  assert.ok(biome.files.includes.includes("!tasks"), "dev-cycle이 쓰는 대조표는 Biome 2.6 마크다운 포맷에서 뺀다");
+  assert.ok(biome.files.includes.includes("!tasks"), "dev-cycle이 고쳐 쓰는 계획 표는 Biome 2.6 마크다운 포맷에서 뺀다");
   assert.equal("overrides" in biome, false, "그 밖의 Biome 설정은 바꾸지 않는다");
   assert.notEqual(before.biome, "");
   assert.match(readFileSync(join(root, "eslint.config.mjs"), "utf8"), /globalIgnores\(\["\.agents\/\*\*", /, "벤더 스킬은 프로젝트 lint에서 뺀다");
@@ -677,8 +668,8 @@ test("adopt: Better-T-Stack이 아닌 Next.js 프로젝트에 하네스만 더�
   const cfg = JSON.parse(readFileSync(join(root, ".dev-cycle.json"), "utf8"));
   assert.equal(cfg.adopt, true);
   assert.equal(cfg.projectType, "operating", "--adopt는 운영 중인 프로젝트다");
-  assert.deepEqual(cfg.rules.map((x) => x.case), ["H", "H", "E", "D", "B", "F"], "하네스·빌드 규칙이 먼저, 작업공간 설정 규칙은 없다");
-  assert.match(r.stdout, /prokit-analyzer로 정밀 분석부터/);
+  assert.deepEqual(cfg.areas, ADOPT_AREAS);
+  assert.match(r.stdout, /정밀 분석부터 한다/);
   assert.match(r.stdout, /^\.dev-cycle\.json 기록: projectType operating, adopt$/m);
   assert.equal(install(root, "--adopt").status, 0, "다시 실행해도 된다");
   assert.equal(readFileSync(join(root, "AGENTS.md"), "utf8"), agents, "블록을 두 번 덧붙이지 않는다");
@@ -692,6 +683,12 @@ test("adopt 사전 점검: next 의존성이 없으면 전환을 안내하고, �
   mkdirSync(join(root, "apps/site"), { recursive: true });
   writeFileSync(join(root, "apps/site/package.json"), JSON.stringify({ devDependencies: { next: "16.0.0" } }));
   assert.deepEqual(preflight(root, "linux", "24.0.0", { adopt: true }).errors, []);
+  rmSync(join(root, "apps"), { recursive: true });
+  mkdirSync(join(root, "frontend"));
+  writeFileSync(join(root, "frontend/package.json"), JSON.stringify({ dependencies: { next: "16.0.0" } }));
+  assert.deepEqual(preflight(root, "linux", "24.0.0", { adopt: true }).errors, [], "바로 아래 폴더");
+  assert.equal(install(root, "--adopt").status, 0);
+  assert.deepEqual(JSON.parse(readFileSync(join(root, ".dev-cycle.json"), "utf8")).app, { dir: "frontend" });
 });
 
 test("유형 기록: --project-type·--legacy를 .dev-cycle.json에 남기고, 맞지 않는 조합은 복사 전에 멈춘다", () => {
@@ -724,7 +721,7 @@ test("유형 기록: --project-type·--legacy를 .dev-cycle.json에 남기고, �
   assert.equal(cfg.legacy.path, relative(root, legacyDir), "프로젝트 기준 상대 경로로 남긴다");
   assert.ok(!cfg.legacy.path.startsWith("/"));
   assert.equal(cfg.adopt, undefined);
-  assert.ok(cfg.rules.some((x) => x.case === "E" && x.match === "^packages/db/"), "Better-T-Stack 규칙은 그대로다");
+  assert.equal(cfg.areas, undefined, "Better-T-Stack 구조면 러너의 기본 경로를 쓴다");
 });
 
 test("early: 옮겨 둔 prototype/은 biome.json 검사에서 뺀다", () => {
@@ -759,12 +756,13 @@ test("adopt 다시 실행: --adopt 없이 실행해도 기록을 보고 adopt로
   const root = fakeNext();
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   pkg.scripts.typecheck = "tsc --noEmit";
+  pkg.scripts["db:generate"] = "prisma generate";
   writeFileSync(join(root, "package.json"), JSON.stringify(pkg, null, 2));
   writeFileSync(join(root, "package-lock.json"), "{}\n");
   rmSync(join(root, "biome.json"));
   assert.equal(install(root, "--adopt").status, 0);
   const cfg = JSON.parse(readFileSync(join(root, ".dev-cycle.json"), "utf8"));
-  assert.deepEqual(cfg.commands, { typecheck: "npm run typecheck", lint: "npm run lint", build: "npm run build" });
+  assert.deepEqual(cfg.commands, { typecheck: "npm run typecheck", lint: "npm run lint", build: "npm run build", dbGenerate: "npm run db:generate" });
   const again = install(root);
   assert.equal(again.status, 0, again.stdout + again.stderr);
   for (const f of [".agents/skills/prokit-api", "scripts/vercel-deploy.mjs", "docs/adr"]) assert.equal(existsSync(join(root, f)), false, `${f}: 다시 실행해도 Better-T-Stack 파일을 섞지 않는다`);
@@ -778,18 +776,16 @@ test("adopt 다시 실행: --adopt 없이 실행해도 기록을 보고 adopt로
   assert.equal(r.status, 0, r.stdout + r.stderr);
 });
 
-test("adopt: .dev-cycle.json이 이미 있어도 adopt를 기록해 Better-T-Stack 파일을 섞지 않고, 경로 규칙을 넣지 않았다고 한 번만 알린다", () => {
+test("adopt: .dev-cycle.json이 이미 있어도 adopt를 기록해 Better-T-Stack 파일을 섞지 않는다", () => {
   const root = fakeNext();
-  writeFileSync(join(root, ".dev-cycle.json"), '{\n\t"todoPath": "tasks/todo.md"\n}\n');
+  writeFileSync(join(root, ".dev-cycle.json"), '{\n\t"planPath": "tasks/plan.md"\n}\n');
   const r = install(root, "--adopt");
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const cfg = JSON.parse(readFileSync(join(root, ".dev-cycle.json"), "utf8"));
   assert.equal(cfg.adopt, true, "skills-setup이 Better-T-Stack 전용 스킬을 설치하지 않게 기록한다");
   assert.equal(cfg.projectType, "operating");
-  assert.match(r.stdout, /^경고: \.dev-cycle\.json이 이미 있어 adopt 경로 규칙을 넣지 않았다/m);
   const again = install(root);
   assert.equal(again.status, 0, again.stdout + again.stderr);
-  assert.doesNotMatch(again.stdout, /adopt 경로 규칙을 넣지 않았다/, "이미 기록한 adopt는 다시 알리지 않는다");
   for (const f of [".agents/skills/prokit-api", "scripts/vercel-deploy.mjs"]) assert.equal(existsSync(join(root, f)), false, f);
   // 바뀐 것이 없는 다시 실행은 .dev-cycle.json을 다시 쓰지 않는다(한 줄 배열이 펼쳐지면 Biome 형식과 달라진다).
   const text = readFileSync(join(root, ".dev-cycle.json"), "utf8").replace(/"brain": [^\n]*/, '"brain": ["openspec", "superpowers"],');
@@ -809,13 +805,15 @@ test("adopt: 더한 스크립트 명령과 SessionStart 훅이 가리키는 파�
   for (const [k, v] of Object.entries(pkg.scripts))
     for (const m of v.matchAll(/node (scripts\/[\w.-]+\.mjs)/g)) assert.ok(existsSync(join(root, m[1])), `${k}: ${m[1]}`);
   for (const m of readFileSync(join(root, ".claude/settings.json"), "utf8").matchAll(/scripts\/([\w.-]+\.mjs)/g)) assert.ok(existsSync(join(root, "scripts", m[1])), m[1]);
-  // Antigravity 훅(라운드 없는 편집 막기, 스킬 기록, 서브에이전트 묶기)도 하네스라 adopt에 복사한다
+  // Antigravity 훅도 하네스라 adopt에 복사한다
   assert.ok(existsSync(join(root, ".agents/hooks.json")), ".agents/hooks.json");
   for (const m of readFileSync(join(root, ".agents/hooks.json"), "utf8").matchAll(/scripts\/([\w.-]+\.mjs)/g)) assert.ok(existsSync(join(root, "scripts", m[1])), m[1]);
   assert.equal("release" in pkg.scripts, false, "release.mjs를 복사하지 않으므로 명령도 더하지 않는다");
   assert.ok(existsSync(join(root, ".agents/skills/prokit-skills-manage/SKILL.md")));
   assert.match(readFileSync(join(root, "CLAUDE.md"), "utf8"), /<!-- prokit-template:start -->/);
-  assert.equal(JSON.parse(readFileSync(join(root, ".dev-cycle.json"), "utf8")).authPaths, ADOPT_AUTH);
+  const auth = new RegExp(ADOPT_AREAS.auth);
+  for (const f of ["middleware.ts", "src/lib/auth-client.ts", "auth.config.ts", "app/(auth)/login/page.tsx", "lib/next-auth.ts"]) assert.ok(auth.test(f), f);
+  for (const f of ["app/author/page.tsx", "components/card.tsx"]) assert.ok(!auth.test(f), f);
 });
 
 test("--diff --adopt: 파일을 쓰지 않고 adopt 기록만 예고하며, 프로젝트의 Biome 설정(biome.jsonc)을 고치라고 하지 않는다", () => {
@@ -836,24 +834,59 @@ test("--diff --adopt: 파일을 쓰지 않고 adopt 기록만 예고하며, 프�
   assert.equal(readFileSync(join(root, "biome.jsonc"), "utf8"), "{}\n", "jsonc는 고치지 않는다");
 });
 
-test("operating: 운영 중인 Better-T-Stack 프로젝트의 dev·build에는 resource 래퍼를 씌우지 않는다(배포·CI가 쓰는 명령)", () => {
+test("operating: 운영 중인 Better-T-Stack 프로젝트의 앱 폴더와 명령을 건드리지 않고, 새 프로젝트용 안내를 하지 않는다", () => {
   const root = fakeBts();
   const r = install(root, "--project-type", "operating");
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  assert.equal(pkg.scripts.dev, "next dev");
-  assert.equal(pkg.scripts.build, "turbo run build");
-  assert.equal("prokit:original:build" in pkg.scripts, false);
-  assert.equal(pkg.scripts["resource:check"], "node scripts/resource-guard.mjs check", "resource 명령은 더한다");
-  assert.match(r.stdout, /^운영 중인 프로젝트: dev·build에 resource 래퍼를 씌우지 않았다/m);
+  assert.deepEqual([pkg.scripts.dev, pkg.scripts.build], ["next dev", "turbo run build"]);
   assert.equal(existsSync(join(root, "apps/web/src/components/prokit-credit.tsx")), false, "앱 폴더에 파일을 더하지 않는다");
   assert.match(r.stdout, /^ {5}pnpm check는 앱 코드의 포맷을 바꾸므로 돌리지 않는다/m);
-  assert.doesNotMatch(r.stdout, /첫 마이그레이션\(README/, "새 프로젝트용 다음 할 일을 보이지 않는다");
+  assert.doesNotMatch(r.stdout, /첫 마이그레이션\(README/);
   assert.equal(install(root, "--skip-skills").status, 0);
   assert.equal(existsSync(join(root, "apps/web/src/components/prokit-credit.tsx")), false, "기록한 유형으로 다시 실행해도 더하지 않는다");
-  const early = fakeBts();
-  assert.equal(install(early, "--project-type", "early").status, 0);
-  assert.equal(JSON.parse(readFileSync(join(early, "package.json"), "utf8")).scripts.build, "pnpm run prokit:resource:build", "새로 만든 early 프로젝트는 래퍼를 씌운다");
+});
+
+test("pre-commit 훅: 걸고, 있으면 덮어쓰지 않으며, 저장소 루트가 아니면 건너뛴다. 확인하지 않은 코드의 커밋을 실제로 막는다", () => {
+  const r = makeRepo();
+  assert.equal(ensureGitHook(r.root, { dryRun: true }), "added");
+  const hook = join(r.root, ".git/hooks/pre-commit");
+  assert.ok(!existsSync(hook), "미리 보기는 쓰지 않는다");
+  assert.equal(ensureGitHook(r.root), "added");
+  assert.equal(statSync(hook).mode & 0o111, 0o111);
+  assert.equal(ensureGitHook(r.root), false, "이미 걸려 있으면 그대로");
+  const commit = () => spawnSync("git", ["commit", "-qm", "feat"], { cwd: r.root, encoding: "utf8" });
+  r.write("packages/api/src/a.ts", "export const a = 1;\n");
+  r.cli("check");
+  r.write("packages/api/src/a.ts", "export const a = 2;\n");
+  r.git("add", "-A");
+  const blocked = commit();
+  assert.notEqual(blocked.status, 0);
+  assert.match(blocked.stderr, /확인하지 않은 코드가 있다/);
+  r.cli("check");
+  assert.equal(commit().status, 0);
+
+  // guard를 모르는 dev-cycle.mjs면 훅이 막지 않는다
+  r.write("scripts/dev-cycle.mjs", "process.exit(2);\n");
+  r.git("add", "-A");
+  assert.equal(commit().status, 0);
+  const other = makeRepo();
+  const otherHook = join(other.root, ".git/hooks/pre-commit");
+  writeFileSync(otherHook, "#!/bin/sh\nnpx lint-staged\n", { mode: 0o755 });
+  assert.equal(realpathSync(ensureGitHook(other.root).path), realpathSync(otherHook));
+  assert.equal(readFileSync(otherHook, "utf8"), "#!/bin/sh\nnpx lint-staged\n");
+  // 전역 훅 폴더에는 쓰지 않고, husky 9는 사람이 고치는 파일을 알린다
+  const shared = mkdtempSync(join(tmpdir(), "hooks-"));
+  const away = makeRepo();
+  away.git("config", "core.hooksPath", shared);
+  assert.match(ensureGitHook(away.root).why, /저장소 밖/);
+  assert.deepEqual(readdirSync(shared), []);
+  const husky = makeRepo();
+  husky.git("config", "core.hooksPath", ".husky/_");
+  assert.equal(ensureGitHook(husky.root).path, join(husky.root, ".husky/pre-commit"));
+  mkdirSync(join(other.root, "sub"));
+  assert.equal(ensureGitHook(join(other.root, "sub")), null);
+  assert.equal(ensureGitHook(mkdtempSync(join(tmpdir(), "no-git-"))), null);
 });
 
 test("--default-branch: 다시 실행해도 기록한 기준 브랜치를 지키고, 병합할 기본 브랜치도 도입 브랜치에서 받는다", () => {

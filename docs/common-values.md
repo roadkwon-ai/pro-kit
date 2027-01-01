@@ -18,7 +18,7 @@
 - 목록 중간과 표 중간에는 묶음 표시를 달 수 없다(목록과 표가 둘로 갈린다). 같은 글이 목록 전체나 표 전체면 전체를 묶음으로 하고(`course-trouble`, `samples-trouble`), 목록이나 표의 일부(한 줄부터 여러 줄까지. 표 머리는 넣지 않는다)면 표시 없이 묶음 원본과 같은 글로 두고 `scripts/doc-values.cases.mjs`의 CASES에 `[파일, 묶음 이름, 인자]`를 더한다. 그 글이 묶음 원본과 같은지는 `scripts/doc-values.test.mjs`가 지킨다. 이런 묶음은 설명 끝에 "테스트(CASES)가 지킨다"라고 적는다(`trouble-*`, `qa-row-*`, `feature-round-spec`, `feature-round-review`, `sample-stage-*`, `tpl-readme-commands` 등).
 - 묶음은 구조 경계 안에 둔다. 제목, 접힌 상자 태그(`<details>`, `<summary>`, `</details>`)의 한쪽만, 일부만 걸친 코드 블록은 묶음에 넣지 않는다. 접힌 상자 안이어도 문단, 목록 전체, 표 전체에는 표시를 단다(`preset-actual-line`, `clone-create-trouble`). 접힌 상자를 `<details>`부터 `</details>`까지 통째로 담는 묶음은 된다(`revise-time-detail`). `<summary>` 뒤에 빈 줄을 두어야 GitHub가 안의 표를 그린다.
 - 묶음 원본의 상대 링크는 쓰는 쪽 위치를 따르므로 같은 깊이의 쪽에서만 쓴다(지금 묶음은 `tutorials/<묶음>/` 쪽용이고, `tpl-readme-*`는 `templates/<이름>/README.md`용이다). `scripts/handbook.test.mjs`가 tutorials, 템플릿 README, 이 목록의 링크를 본다. 묶음 설명에는 링크를 옮겨 적지 않는다(이 목록 표에 그대로 실린다).
-- 한 묶음이 다른 묶음의 한 줄과 같으면 `{{b:이름}}`으로 품는다(`clone-create-prompt`가 `agent-order-line`을, `clone-auth-qa`가 `qa-row-plan`을 품는 식).
+- 한 묶음이 다른 묶음의 한 줄과 같으면 `{{b:이름}}`으로 품는다(`clone-create-prompt`가 `agent-order-line`을, `clone-auth-qa`가 `qa-row-spec`을 품는 식).
 - 두 클론 과정(Nextflix, Claudle)이 같이 쓰는 글은 `clone-<장>-<내용>` 이름이다(`clone-create-*` 1장, `plan` 2장, `design` 3장, `screens` 4장, `auth` 5장, `check` 11장, `deploy` 12장, `readme` 과정 첫 쪽). 과정 이름은 인자 `name`(폴더 이름. 서비스 이름은 `{{v:preset.{{name}}.title}}`)으로, 이름 뒤 조사는 인자 `neun`(는/은)·`reul`(를/을)·`ga`(가/이)로 받는다. 과정마다 따로 정하는 어림값도 인자로 받는다(`clone-cost-row`. 시간은 값 키 이름을 인자로 준다).
 - 인라인 코드 한 덩어리가 값 전체이면 백틱을 넣은 `…Code` 키(`agent.<이름>.yoloCode`, `port.web.urlCode` 등)를 코드 바깥에 단다: ``<!-- v:agent.codex.yoloCode -->`codex --yolo`<!-- /v -->``. 코드의 일부만 값이면 표시를 달 수 없으므로 문장을 바꾸지 않고 아래 후보에 남긴다.
 - 표시를 달지 않는 곳: `templates/*/files/`(새 프로젝트에 그대로 복사된다. 값이 정본과 같아야 하는 곳은 `scripts/doc-values.test.mjs`가 비교한다: `prokit-ui`의 화면 점수 기준과 `design-flow.md`의 Refero 규모, `prokit-deploy`의 Node 20 중단일, `AGENTS.md`의 선택 스킬 표, supabase `prokit-db`의 transaction pooler 포트), `release/`와 `docs/superpowers/`(옛 기록. 검사하지 않는다).
@@ -53,21 +53,9 @@
 | `policy.agentBrowser.da` | agent-browser CLI가 없거나 npm 최신판보다 낮으면 전역에 최신판을 설치한다 | agent-browser CLI 설치 정책 문장(~다체. 에이전트·템플릿 README용). 기본 실행도 이 정책을 따른다 | doc-values.json policy.agentBrowser.da | `doc-values.json`을 고친다 | 12 |
 | `policy.agentBrowser.yo` | agent-browser CLI는 없거나 npm 최신판보다 낮으면 기본으로 최신판을 설치해요 | agent-browser CLI 설치 정책 문장(~요체. handbook용) | doc-values.json policy.agentBrowser.yo | `doc-values.json`을 고친다 | 5 |
 | `policy.agentBrowser.cell` | 없거나 npm 최신판보다 낮으면 기본으로 최신판을 설치 | 같은 정책의 표 칸 꼴(주어와 끝맺음 없이 "…설치"). 행 이름이 agent-browser CLI인 칸, "agent-browser CLI는" 뒤, "agent-browser CLI(" 괄호 안에 쓴다 | doc-values.json policy.agentBrowser.cell | `doc-values.json`을 고친다 | 4 |
-| `policy.resource.environmentWarn` | 10GiB | 영구 활성 환경 하나의 정보 경고 한계. 정리·차단하지 않는다 | templates/*/files/scripts/resource-guard.mjs DEFAULT_RESOURCE_POLICY + .dev-cycle.json resources | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
-| `policy.resource.cacheWarn` | 20GiB | 캐시 경고 한계 | templates/*/files/scripts/resource-guard.mjs DEFAULT_RESOURCE_POLICY + .dev-cycle.json resources | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
-| `policy.resource.cacheBlock` | 40GiB | 캐시 실행 차단 한계 | templates/*/files/scripts/resource-guard.mjs DEFAULT_RESOURCE_POLICY + .dev-cycle.json resources | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
-| `policy.resource.totalWarn` | 40GiB | 관리 대상 합계 경고 한계 | templates/*/files/scripts/resource-guard.mjs DEFAULT_RESOURCE_POLICY + .dev-cycle.json resources | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
-| `policy.resource.totalBlock` | 80GiB | 새 무거운 작업의 관리 대상 합계 차단 한계 | templates/*/files/scripts/resource-guard.mjs DEFAULT_RESOURCE_POLICY + .dev-cycle.json resources | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
-| `policy.resource.freeWarn` | 20GiB | 파일 시스템 여유 공간 경고 한계 | templates/*/files/scripts/resource-guard.mjs DEFAULT_RESOURCE_POLICY + .dev-cycle.json resources | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
-| `policy.resource.freeBlock` | 10GiB | 파일 시스템 여유 공간 차단 한계 | templates/*/files/scripts/resource-guard.mjs DEFAULT_RESOURCE_POLICY + .dev-cycle.json resources | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
-| `policy.resource.fastTimeout` | 30초 | 빠른 점검 주기 | templates/*/files/scripts/resource-guard.mjs DEFAULT_RESOURCE_POLICY + .dev-cycle.json resources | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
-| `policy.resource.fastWorkerTimeout` | 10초 | 빠른 점검이 부르는 별도 bounded worker 측정 예산 | templates/*/files/scripts/resource-guard.mjs DEFAULT_RESOURCE_POLICY + .dev-cycle.json resources | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
-| `policy.resource.fullTimeout` | 5분 | 전체 inventory 점검 주기 | templates/*/files/scripts/resource-guard.mjs DEFAULT_RESOURCE_POLICY + .dev-cycle.json resources | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
-| `policy.resource.fullWorkerTimeout` | 30초 | 전체 inventory 점검이 부르는 별도 bounded worker 측정 예산 | templates/*/files/scripts/resource-guard.mjs DEFAULT_RESOURCE_POLICY + .dev-cycle.json resources | 정본 파일이 바뀌면 따라 바뀐다 | 3 |
 | `meta.presetModel` | Opus 5.5 | 프리셋을 만든 모델 | doc-values.json meta.presetModel | `doc-values.json`을 고친다 | 4 |
 | `gloss.presetPack` | 만들 서비스의 화면 구성, 디자인, 예시 데이터, 그림을 묶어 둔 폴더 | 용어 "프리셋 팩"의 짧은 풀이(본문에서 용어 링크 뒤 괄호에 쓴다). 용어집 tutorials/reference/glossary.md도 이 값을 쓴다 | doc-values.json gloss.presetPack | `doc-values.json`을 고친다 | 3 |
 | `gloss.clonePack` | 만들 서비스의 화면 구성, 기능 규칙, 디자인 노트, 예시 데이터, 그림을 묶어 둔 폴더 | 클론 튜토리얼(Nextflix, Claudle) 팩의 풀이(features.md·design-notes.md가 든다). 화면 프리셋 팩 9개에는 없으니 용어집은 gloss.presetPack을 쓴다 | doc-values.json gloss.clonePack | `doc-values.json`을 고친다 | 19 |
-| `gloss.round` | 기능 하나를 만들거나 요청한 것을 고치고 확인까지 마치는 작업 묶음 | 용어 "라운드"의 짧은 풀이(본문에서 용어 링크 뒤 괄호에 쓴다). 용어집 tutorials/reference/glossary.md도 이 값을 쓴다 | doc-values.json gloss.round | `doc-values.json`을 고친다 | 24 |
 | `gloss.migration` | DB의 표를 만들거나 바꾸는 기록 | 용어 "마이그레이션"의 짧은 풀이(본문에서 용어 링크 뒤 괄호에 쓴다). 용어집 tutorials/reference/glossary.md도 이 값을 쓴다 | doc-values.json gloss.migration | `doc-values.json`을 고친다 | 17 |
 | `gloss.spec` | 기능의 범위와 동작을 적은 문서 | 용어 "스펙"의 짧은 풀이(본문에서 용어 링크 뒤 괄호에 쓴다). 용어집 tutorials/reference/glossary.md도 이 값을 쓴다 | doc-values.json gloss.spec | `doc-values.json`을 고친다 | 23 |
 | `cost.tokensPerUsd` | 5.5만 | API 요금 1달러어치 토큰(캐시 뺀 값) | doc-values.json cost.tokensPerUsd | `doc-values.json`을 고친다 | 4 |
@@ -81,7 +69,7 @@
 | `cost.revise.check` | 1\~3분 | 고칠 때마다: 검사(타입·포맷·빌드). 물결은 \~로 바꾼 값 | doc-values.json cost.revise.check | `doc-values.json`을 고친다 | 13 |
 | `cost.revise.recheck.13` | 5분 | 고칠 때마다: 모든 페이지 다시 확인(13쪽 Claudle). 페이지 수에 비례한다. Claudle 두 군데 예시의 모든 페이지 다시 확인 값이기도 하다 | doc-values.json cost.revise.recheck.13 | `doc-values.json`을 고친다 | 14 |
 | `cost.revise.review` | 4\~10분 | 큰 수정일 때: 리뷰 에이전트. 물결은 \~로 바꾼 값 | doc-values.json cost.revise.review | `doc-values.json`을 고친다 | 13 |
-| `cost.revise.close` | 1\~15분 | 마지막에 한 번: 라운드 닫기(기록·검사·커밋). 물결은 \~로 바꾼 값 | doc-values.json cost.revise.close | `doc-values.json`을 고친다 | 13 |
+| `cost.revise.close` | 1\~15분 | 마지막에 한 번: 닫기(기록·검사·커밋). 물결은 \~로 바꾼 값 | doc-values.json cost.revise.close | `doc-values.json`을 고친다 | 13 |
 | `cost.revise.reviewRound` | 2\~3시간 | 예: 디자인을 다시 하거나 마무리 검토를 한 번 더 할 때 더 드는 시간. 물결은 \~로 바꾼 값 | doc-values.json cost.revise.reviewRound | `doc-values.json`을 고친다 | 15 |
 | `cost.revise.example.<예>.<과정>` | 13개(`--list`) | 고쳐 달라고 할 때마다 더 드는 시간의 예시 분해(tutorials/reference/process-and-time.md). <예>는 oneSpot(올곧 한 군데)·twoSpotsClaudle·twoSpotsOlgot(두 군데)·reviewRoundOlgot·reviewRoundClaudle(마무리 검토 한 번 더), <과정>은 total(합)·fix(고치기)·recheck(모든 페이지 다시 확인)·review(리뷰 에이전트 + 디자인 검사 에이전트를 메인이 기다린 분의 합. 구현 에이전트 제외). 시간은 세션 기록 .done의 wall이 정본이고, 명령 글자로 과정을 나눴다. oneSpot·twoSpotsClaudle은 흐름(cost.revise.flow)에서 계산한다 | doc-values.json cost.revise.examples.twoSpotsOlgot.total | `doc-values.json`을 고친다 | 18 |
 | `cost.revise.flow.<예>.<단계>` | 12개(`--list`) | 고칠 때 한 번의 흐름(시간 순서 단계). <예>는 oneSpot(올곧 한 줄, gantt)·twoSpotsClaudle(Claudle 두 가지, 표). 합계(cost.revise.oneSpot, cost.revise.example.twoSpotsClaudle.total)와 올곧 한 줄의 모든 페이지 다시 확인(cost.revise.example.oneSpot.recheck)은 이 단계에서 계산한다 | doc-values.json cost.revise.flow.oneSpot.read | `doc-values.json`을 고친다 | 8 |
@@ -389,19 +377,16 @@
 | `process.olgot.work` | 7시간 35분 | 올곧 라운드 합에서 백그라운드 기다림을 뺀 일한 시간(5분 단위) | 계산: process.olgot.total − doc-values.json process.olgot.wait | `doc-values.json`을 고친다 | 1 |
 | `templates.count` | 2 | 템플릿 수 | templates/prokit-next-* 수 | 정본 파일이 바뀌면 따라 바뀐다 | 1 |
 | `templates.count.ko` | 두 | 템플릿 수의 한글 수 관형사 | templates/prokit-next-* 수 | 정본 파일이 바뀌면 따라 바뀐다 | 16 |
-| `prokit.skills.count` | 11 | 프로젝트 스킬(prokit-*) 수 | templates/*/files/.agents/skills/prokit-* 수 | 정본 파일이 바뀌면 따라 바뀐다 | 18 |
-| `prokit.skills.count.ko` | 열한 | 프로젝트 스킬 수의 한글 수 관형사 | templates/*/files/.agents/skills/prokit-* 수 | 정본 파일이 바뀌면 따라 바뀐다 | 1 |
-| `prokit.agents.count` | 8 | 구현 수행·전문 리뷰·최종 리뷰·정밀 분석 에이전트 수 | templates/*/files/.claude/agents/*.md 수 | 정본 파일이 바뀌면 따라 바뀐다 | 9 |
-| `devCycle.cases.count` | 8 | dev-cycle 케이스 수 | templates/*/files/scripts/dev-cycle.mjs CASES | 정본 파일이 바뀌면 따라 바뀐다 | 1 |
-| `devCycle.cases.count.ko` | 여덟 | dev-cycle 케이스 수의 한글 수 관형사 | templates/*/files/scripts/dev-cycle.mjs CASES | 정본 파일이 바뀌면 따라 바뀐다 | 1 |
-| `devCycle.cases.list` | A, B, C, D, E, F, H, L | dev-cycle 케이스 목록 | templates/*/files/scripts/dev-cycle.mjs CASES | 정본 파일이 바뀌면 따라 바뀐다 | 0 |
-| `devCycle.cases.range` | A\~F·H·L | dev-cycle 케이스를 이어지는 구간으로 묶은 글 | templates/*/files/scripts/dev-cycle.mjs CASES | 정본 파일이 바뀌면 따라 바뀐다 | 19 |
-| `devCycle.ui.auditMin` | 16 | 화면 작업 audit 점수 하한(20점 만점) | templates/*/files/.dev-cycle.json ui.auditMin | 정본 파일이 바뀌면 따라 바뀐다 | 6 |
-| `devCycle.ui.a11yMin` | 3 | 화면 작업 접근성 점수 하한(4점 만점) | templates/*/files/.dev-cycle.json ui.a11yMin | 정본 파일이 바뀌면 따라 바뀐다 | 5 |
-| `skills.official.neon` | 25 | neon 템플릿 공식 스킬 수(Claude Code와 Codex에 함께 설치) | templates/prokit-next-neon/files/skills.manifest.json | 정본 파일이 바뀌면 따라 바뀐다 | 4 |
-| `skills.official.supabase` | 24 | supabase 템플릿 공식 스킬 수(Claude Code와 Codex에 함께 설치) | templates/prokit-next-supabase/files/skills.manifest.json | 정본 파일이 바뀌면 따라 바뀐다 | 4 |
+| `prokit.skills.count` | 9 | 프로젝트 스킬(prokit-*) 수 | templates/*/files/.agents/skills/prokit-* 수 | 정본 파일이 바뀌면 따라 바뀐다 | 15 |
+| `prokit.skills.count.ko` | 아홉 | 프로젝트 스킬 수의 한글 수 관형사 | templates/*/files/.agents/skills/prokit-* 수 | 정본 파일이 바뀌면 따라 바뀐다 | 0 |
+| `prokit.agents.count` | 4 | 프로킷 에이전트(reviewer·tester·designer·analyzer) 수 | templates/*/files/.claude/agents/*.md 수 | 정본 파일이 바뀌면 따라 바뀐다 | 11 |
+| `devCycle.eyes.review` | 30 | reviewer를 부르는 코드 줄 수(이보다 많으면). 본 뒤에 고친 줄이 이 수 이하이고 위험하지 않으면 다시 부르지 않는다 | templates/*/files/scripts/dev-cycle/core.mjs DEFAULTS.eyes | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
+| `devCycle.eyes.look` | 30 | 서버나 위험한 줄이 없을 때 tester를 부르는 모양 줄 수 | templates/*/files/scripts/dev-cycle/core.mjs DEFAULTS.eyes | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
+| `devCycle.eyes.design` | 80 | 새 화면이 아닐 때 designer를 부르는 모양 줄 수 | templates/*/files/scripts/dev-cycle/core.mjs DEFAULTS.eyes | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
+| `skills.official.neon` | 25 | neon 템플릿 공식 스킬 수(Claude Code와 Codex에 함께 설치) | templates/prokit-next-neon/files/skills.manifest.json | 정본 파일이 바뀌면 따라 바뀐다 | 3 |
+| `skills.official.supabase` | 24 | supabase 템플릿 공식 스킬 수(Claude Code와 Codex에 함께 설치) | templates/prokit-next-supabase/files/skills.manifest.json | 정본 파일이 바뀌면 따라 바뀐다 | 3 |
 | `skills.codex.superpowers` | 15 | superpowers를 두뇌로 고르면 Codex에 설치하는 스킬 수 | templates/*/files/skills.manifest.json brains.superpowers | 정본 파일이 바뀌면 따라 바뀐다 | 0 |
-| `skills.codex.ponytail` | 6 | ponytail을 고르면 프로젝트에 설치하는 Ponytail 프로세스 스킬 수 | templates/*/files/skills.manifest.json simplicity.ponytail | 정본 파일이 바뀌면 따라 바뀐다 | 5 |
+| `skills.codex.ponytail` | 6 | ponytail을 고르면 프로젝트에 설치하는 Ponytail 프로세스 스킬 수 | templates/*/files/skills.manifest.json simplicity.ponytail | 정본 파일이 바뀌면 따라 바뀐다 | 4 |
 | `brains.names` | superpowers, agent-skills, pstack, gstack, oh-my, mattpocock, openspec, spec-kit, compound-engineering | 고를 수 있는 두뇌 이름(기본은 none) | templates/*/files/skills.manifest.json brains | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
 | `brains.namesCode` | `superpowers`, `agent-skills`, `pstack`, `gstack`, `oh-my`, `mattpocock`, `openspec`, `spec-kit`, `compound-engineering` | 두뇌 이름의 코드 꼴 | templates/*/files/skills.manifest.json brains | 정본 파일이 바뀌면 따라 바뀐다 | 0 |
 | `simplicity.names` | ponytail, caveman, karpathy | 고를 수 있는 과설계 방지 스킬 이름(기본은 none) | templates/*/files/skills.manifest.json simplicity | 정본 파일이 바뀌면 따라 바뀐다 | 0 |
@@ -412,9 +397,9 @@
 | `optional.names` | ops, motion, ui-sdk, mobile, i-have-adhd, taste, landing, tastemaker, web-design-engineer, awwwards, animation, visual-critique, ui-design | 선택 스킬 묶음 이름 | templates/*/files/skills.manifest.json optional | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
 | `optional.namesCode` | `ops`, `motion`, `ui-sdk`, `mobile`, `i-have-adhd`, `taste`, `landing`, `tastemaker`, `web-design-engineer`, `awwwards`, `animation`, `visual-critique`, `ui-design` | 선택 스킬 묶음 이름의 코드 꼴(묶음마다 백틱) | templates/*/files/skills.manifest.json optional | 정본 파일이 바뀌면 따라 바뀐다 | 6 |
 | `optional.count` | 13 | 선택 스킬 묶음 수 | templates/*/files/skills.manifest.json optional | 정본 파일이 바뀌면 따라 바뀐다 | 0 |
-| `optional.ops.skillsCode.neon` | `vercel-optimize`, `neon-functions`, `neon-object-storage`, `neon-ai-gateway` | neon 템플릿 ops 묶음의 스킬(스킬마다 백틱) | templates/prokit-next-neon/files/skills.manifest.json optional.ops | 정본 파일이 바뀌면 따라 바뀐다 | 1 |
+| `optional.ops.skillsCode.neon` | `vercel-optimize`, `neon-functions`, `neon-object-storage`, `neon-ai-gateway` | neon 템플릿 ops 묶음의 스킬(스킬마다 백틱) | templates/prokit-next-neon/files/skills.manifest.json optional.ops | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
 | `optional.ops.count.neon` | 4 | neon 템플릿 ops 묶음의 스킬 수 | templates/prokit-next-neon/files/skills.manifest.json optional.ops | 정본 파일이 바뀌면 따라 바뀐다 | 1 |
-| `optional.ops.skillsCode.supabase` | `vercel-optimize` | supabase 템플릿 ops 묶음의 스킬(스킬마다 백틱) | templates/prokit-next-supabase/files/skills.manifest.json optional.ops | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
+| `optional.ops.skillsCode.supabase` | `vercel-optimize` | supabase 템플릿 ops 묶음의 스킬(스킬마다 백틱) | templates/prokit-next-supabase/files/skills.manifest.json optional.ops | 정본 파일이 바뀌면 따라 바뀐다 | 3 |
 | `optional.ops.count.supabase` | 1 | supabase 템플릿 ops 묶음의 스킬 수 | templates/prokit-next-supabase/files/skills.manifest.json optional.ops | 정본 파일이 바뀌면 따라 바뀐다 | 1 |
 | `optional.ops.skillsCode.shared` | `vercel-optimize` | ops 묶음에서 두 템플릿이 함께 가진 스킬(스킬마다 백틱) | templates/*/files/skills.manifest.json optional.ops | 정본 파일이 바뀌면 따라 바뀐다 | 1 |
 | `optional.ops.skillsCode.neonOnly` | `neon-functions`, `neon-object-storage`, `neon-ai-gateway` | ops 묶음에서 neon 템플릿만 가진 스킬(스킬마다 백틱) | templates/prokit-next-neon/files/skills.manifest.json optional.ops | 정본 파일이 바뀌면 따라 바뀐다 | 1 |
@@ -490,8 +475,8 @@
 | `optional.ui-design.count.supabase` | 19 | supabase 템플릿 ui-design 묶음의 스킬 수 | templates/prokit-next-supabase/files/skills.manifest.json optional.ui-design | 정본 파일이 바뀌면 따라 바뀐다 | 0 |
 | `optional.ui-design.skillsCode.shared` | `aesthetic-usability`, `color-system`, `dark-mode-design`, `data-visualization`, `illustration-style`, `law-of-closure`, `law-of-common-region`, `law-of-continuity`, `law-of-figure-ground`, `law-of-proximity`, `law-of-similarity`, `layout-grid`, `platform-conventions`, `readable-measure`, `responsive-design`, `spacing-system`, `typography-scale`, `visual-hierarchy`, `von-restorff-effect` | ui-design 묶음에서 두 템플릿이 함께 가진 스킬(스킬마다 백틱) | templates/*/files/skills.manifest.json optional.ui-design | 정본 파일이 바뀌면 따라 바뀐다 | 0 |
 | `optional.ui-design.skillsCode` | `aesthetic-usability`, `color-system`, `dark-mode-design`, `data-visualization`, `illustration-style`, `law-of-closure`, `law-of-common-region`, `law-of-continuity`, `law-of-figure-ground`, `law-of-proximity`, `law-of-similarity`, `layout-grid`, `platform-conventions`, `readable-measure`, `responsive-design`, `spacing-system`, `typography-scale`, `visual-hierarchy`, `von-restorff-effect` | ui-design 묶음의 스킬(두 템플릿이 같을 때. 스킬마다 백틱) | templates/*/files/skills.manifest.json optional.ui-design | 정본 파일이 바뀌면 따라 바뀐다 | 0 |
-| `eval.<스킬>.with` | 6개(`--list`) | 같은 요청 비교: prokit-<스킬> 스킬이 있을 때 체크 항목을 지킨 비율(%는 값 밖) | templates/prokit-next-neon/VERIFICATION.md 스킬 동작 eval 표 | 정본 파일이 바뀌면 따라 바뀐다 | 23 |
-| `eval.<스킬>.without` | 6개(`--list`) | 같은 요청 비교: prokit-<스킬> 스킬이 없을 때 체크 항목을 지킨 비율(%는 값 밖) | templates/prokit-next-neon/VERIFICATION.md 스킬 동작 eval 표 | 정본 파일이 바뀌면 따라 바뀐다 | 23 |
+| `eval.<스킬>.with` | 6개(`--list`) | 같은 요청 비교: prokit-<스킬> 스킬이 있을 때 체크 항목을 지킨 비율(%는 값 밖) | templates/prokit-next-neon/VERIFICATION.md 스킬 동작 eval 표 | 정본 파일이 바뀌면 따라 바뀐다 | 21 |
+| `eval.<스킬>.without` | 6개(`--list`) | 같은 요청 비교: prokit-<스킬> 스킬이 없을 때 체크 항목을 지킨 비율(%는 값 밖) | templates/prokit-next-neon/VERIFICATION.md 스킬 동작 eval 표 | 정본 파일이 바뀌면 따라 바뀐다 | 21 |
 | `eval.requests` | 13 | 같은 요청 비교에 쓴 요청 수 | 계산: templates/prokit-next-neon/VERIFICATION.md 스킬 동작 eval 표의 eval 수 합 | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
 | `eval.checks` | 52 | 같은 요청 비교의 체크 항목 수 | 계산: templates/prokit-next-neon/VERIFICATION.md 스킬 동작 eval 표의 assertion 수 합 | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
 | `eval.designMd.services` | 4 | DESIGN.md 효과를 잰 서비스 수 | templates/prokit-next-neon/VERIFICATION.md DESIGN.md 효과 측정 '추천과 선택' 표의 행 수 | 정본 파일이 바뀌면 따라 바뀐다 | 4 |
@@ -503,33 +488,32 @@
 | `eval.designMd.secondScreen.without` | 97 | 브랜드 이름과 대표 색만 줬을 때 두 번째 화면이 첫 화면 색을 따른 비율(%는 값 밖) | 계산: templates/prokit-next-neon/VERIFICATION.md DESIGN.md 효과 측정 결과 표(반올림) | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
 | `eval.designMd.palette.offTarget` | 29 | 브랜드 이름과 대표 색만 줬을 때 화면에 쓴 색 가운데 목표 밖 색의 비율(%는 값 밖) | 계산: 100 − templates/prokit-next-neon/VERIFICATION.md DESIGN.md 효과 측정 결과 표의 B 팔레트 일치율(반올림) | 정본 파일이 바뀌면 따라 바뀐다 | 1 |
 | `handbook.sections.count` | 7 | 문서(handbook) 묶음 수 | handbook/README.md 묶음 표 | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
-| `handbook.pages.count` | 49 | 문서 쪽 수(묶음 소개 쪽 빼고) | handbook 묶음 README의 쪽 표 | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
+| `handbook.pages.count` | 48 | 문서 쪽 수(묶음 소개 쪽 빼고) | handbook 묶음 README의 쪽 표 | 정본 파일이 바뀌면 따라 바뀐다 | 2 |
 | `b:agent-order-line` | (글 묶음) | 새 프로젝트를 만들 때 "에이전트는 이런 순서로 일해요" 도입 문장(옵션 없이 열었을 때 허락을 묻는다고 알린다). clone-create-prompt 묶음이 품는다 | docs/blocks/agent-order-line.md | 묶음 원본을 고친다 | 3 |
 | `b:clone-auth-feature-note` | (글 묶음) | 클론 튜토리얼 5장의 첫 NOTE(5장부터 기능을 하나씩 만든다) | docs/blocks/clone-auth-feature-note.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-auth-open` | (글 묶음) | 클론 튜토리얼 5장의 1단계 첫 문단(4장 대화창을 그대로 써도 된다) | docs/blocks/clone-auth-open.md | 묶음 원본을 고친다 | 2 |
-| `b:clone-auth-qa` | (글 묶음) | 클론 튜토리얼 5장의 "에이전트가 물어보면" 첫 문단과 질문 표, 디자인 점수 안내 | docs/blocks/clone-auth-qa.md | 묶음 원본을 고친다 | 2 |
+| `b:clone-auth-qa` | (글 묶음) | 클론 튜토리얼 5장의 "에이전트가 물어보면" 첫 문단과 질문 표 | docs/blocks/clone-auth-qa.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-auth-resume` | (글 묶음) | 클론 튜토리얼 5장의 1단계 명령 아래 문단(하던 일을 이어 가고 DB 앱을 켠다) | docs/blocks/clone-auth-resume.md | 묶음 원본을 고친다 | 2 |
-| `b:clone-auth-steps-review` | (글 묶음) | 클론 튜토리얼 5장의 에이전트 순서 목록의 5·6번(리뷰, 개발 서버와 써 볼 순서). 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-auth-steps-review.md | 묶음 원본을 고친다 | 2 |
+| `b:clone-auth-steps-review` | (글 묶음) | 클론 튜토리얼 5장의 에이전트 순서 목록의 5·6번(남의 눈, 개발 서버와 써 볼 순서). 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-auth-steps-review.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-auth-trouble-prev` | (글 묶음) | 클론 튜토리얼 5장의 "막히면"의 앞 장 작업을 이어서 하려 할 때 줄. 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-auth-trouble-prev.md | 묶음 원본을 고친다 | 2 |
-| `b:clone-check-feedback-round` | (글 묶음) | 클론 튜토리얼 11장의 3단계 고칠 곳 프롬프트 아래 문단(라운드 하나로 고친다) | docs/blocks/clone-check-feedback-round.md | 묶음 원본을 고친다 | 2 |
+| `b:clone-check-feedback-round` | (글 묶음) | 클론 튜토리얼 11장의 3단계 고칠 곳 프롬프트 아래 문단(모아 보내면 한 번에 고친다) | docs/blocks/clone-check-feedback-round.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-check-feedback` | (글 묶음) | 클론 튜토리얼 11장의 3단계 고칠 곳을 말하는 법 문단 | docs/blocks/clone-check-feedback.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-check-fix` | (글 묶음) | 클론 튜토리얼 11장의 1단계 성공 기준과 문제 고치기 프롬프트 | docs/blocks/clone-check-fix.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-check-intro` | (글 묶음) | 클론 튜토리얼 11장의 "이번 장에서 할 일" 문단 | docs/blocks/clone-check-intro.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-check-last-tip` | (글 묶음) | 클론 튜토리얼 11장의 끝 TIP(배포하지 않으면 마지막 장이다) | docs/blocks/clone-check-last-tip.md | 묶음 원본을 고친다 | 2 |
-| `b:clone-check-qa` | (글 묶음) | 클론 튜토리얼 11장의 "에이전트가 물어보면" 절(고치는 요청도 라운드 하나로 진행, 선택지 안내, 질문 표, 다음 장 링크). 6~10장의 같은 자리 첫 문단은 feature-round-outro. 인자: auth(5장 파일 이름) | docs/blocks/clone-check-qa.md | 묶음 원본을 고친다 | 2 |
+| `b:clone-check-qa` | (글 묶음) | 클론 튜토리얼 11장의 "에이전트가 물어보면" 절(고치는 요청도 끝에 확인을 요청, 선택지 안내, 질문 표, 다음 장 링크). 6~10장의 같은 자리 첫 문단은 feature-round-outro. 인자: auth(5장 파일 이름) | docs/blocks/clone-check-qa.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-check-review` | (글 묶음) | 클론 튜토리얼 11장의 2단계 디자인 리뷰(프롬프트, 순서, TIP, 성공 기준) | docs/blocks/clone-check-review.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-check-row-code` | (글 묶음) | 클론 튜토리얼 11장의 1단계 검사 표의 코드 검사 행. 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-check-row-code.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-check-rows-screen` | (글 묶음) | 클론 튜토리얼 11장의 1단계 검사 표의 화면, 링크와 버튼 행. 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-check-rows-screen.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-check-start` | (글 묶음) | 클론 튜토리얼 11장의 1단계 첫 문단(10장의 확인을 마친 에이전트에 보낸다) | docs/blocks/clone-check-start.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-check-trouble-mobile` | (글 묶음) | 클론 튜토리얼 11장의 3단계 "막히면"의 휴대폰 크기 줄. 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-check-trouble-mobile.md | 묶음 원본을 고친다 | 2 |
-| `b:clone-check-trouble-score` | (글 묶음) | 클론 튜토리얼 11장의 2단계 "막히면"의 점수 기준 줄. 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-check-trouble-score.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-check-trouble-slow` | (글 묶음) | 클론 튜토리얼 11장의 2단계 "막히면"의 오래 걸릴 때 줄. 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-check-trouble-slow.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-check-trouble-stale` | (글 묶음) | 클론 튜토리얼 11장의 3단계 "막히면"의 첫 줄(고쳤다는데 화면이 그대로일 때). 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-check-trouble-stale.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-check-trouble-verify` | (글 묶음) | 클론 튜토리얼 11장의 1단계 "막히면"의 검사·테스트·화면 실패 세 줄. 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-check-trouble-verify.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-check-try` | (글 묶음) | 클론 튜토리얼 11장의 3단계 직접 써 보기의 프롬프트와 둘러보는 법 | docs/blocks/clone-check-try.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-cost-row` | (글 묶음) | 클론 튜토리얼 README "단계별 예상" 표의 한 행. 어림값은 과정마다 따로 정하므로 인자로 받고, 두 과정에서 값이 같은 행만 이 꼴로 지킨다. 인자: stage(장), time(시간 값 키. 두 과정이 같은 장은 cost.stage.*), usd(API 요금 환산 달러. 토큰과 캐시 포함 토큰은 이 값으로 계산한다), note(근거). 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-cost-row.md | 묶음 원본을 고친다 | 8 |
 | `b:clone-create-easy-note` | (글 묶음) | 클론 튜토리얼 1장의 첫 NOTE(가장 쉬운 방법으로 시작했으면 5장으로 간다). 인자: auth(5장 파일 이름) | docs/blocks/clone-create-easy-note.md | 묶음 원본을 고친다 | 2 |
-| `b:clone-create-hooks` | (글 묶음) | 클론 튜토리얼 1장의 2단계 명령 아래 문단(디자인 검사기 훅, 폴더 믿기, Codex의 /hooks) | docs/blocks/clone-create-hooks.md | 묶음 원본을 고친다 | 2 |
+| `b:clone-create-hooks` | (글 묶음) | 클론 튜토리얼 1장의 2단계 명령 아래 문단(폴더 믿기, Codex의 /hooks) | docs/blocks/clone-create-hooks.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-create-intro` | (글 묶음) | 클론 튜토리얼 1장의 "이번 장에서 할 일" 문단(빈 프로젝트를 만든다). 인자: name(프로젝트 폴더 이름. nextflix 또는 claudle) | docs/blocks/clone-create-intro.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-create-mockup-prep` | (글 묶음) | 클론 튜토리얼 1장의 3단계(선택) 시안을 그리려면: 그림을 받는 곳과 구성도 안내, 시안을 그릴 때 준비. 인자: pic(그림 이름. "작품 그림" 또는 "그림"), home(3장에서 고르는 화면. "홈 화면" 또는 "홈 화면(소개 쪽)") | docs/blocks/clone-create-mockup-prep.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-create-prompt` | (글 묶음) | 클론 튜토리얼 1장의 1단계 프롬프트, 에이전트가 하는 일, 성공 기준, 보고에 나오는 할 일 표. 인자: name(프로젝트 폴더 이름. nextflix 또는 claudle) | docs/blocks/clone-create-prompt.md | 묶음 원본을 고친다 | 2 |
@@ -539,7 +523,7 @@
 | `b:clone-create-where` | (글 묶음) | 클론 튜토리얼 1장의 1단계 첫 두 문단(pro-kit 폴더에서 연 에이전트에 붙여 넣는다, 프로젝트 폴더 이름). 인자: name(프로젝트 폴더 이름. nextflix 또는 claudle), neun(이름 뒤 조사 "는" 또는 "은") | docs/blocks/clone-create-where.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-deploy-develop` | (글 묶음) | 클론 튜토리얼 12장의 6단계 develop 안내와 성공 기준. 인자: name(프로젝트 폴더 이름. nextflix 또는 claudle) | docs/blocks/clone-deploy-develop.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-deploy-done` | (글 묶음) | 클론 튜토리얼 12장의 "다 만들었어요" 문단. 인자: name(프로젝트 폴더 이름. nextflix 또는 claudle), reul(이름 뒤 조사 "를" 또는 "을") | docs/blocks/clone-deploy-done.md | 묶음 원본을 고친다 | 2 |
-| `b:clone-deploy-finish` | (글 묶음) | 클론 튜토리얼 12장의 6단계 첫 문단(라운드 끝 마무리 고르기와 develop 먼저 보기) | docs/blocks/clone-deploy-finish.md | 묶음 원본을 고친다 | 2 |
+| `b:clone-deploy-finish` | (글 묶음) | 클론 튜토리얼 12장의 6단계 첫 문단(확인한 뒤 어디까지 할지와 develop 먼저 보기) | docs/blocks/clone-deploy-finish.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-deploy-github` | (글 묶음) | 클론 튜토리얼 12장의 2단계 프로젝트 폴더 이름 안내, GitHub 저장소 프롬프트와 성공 기준. 인자: name(프로젝트 폴더 이름. nextflix 또는 claudle), neun(이름 뒤 조사 "는" 또는 "은") | docs/blocks/clone-deploy-github.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-deploy-intro` | (글 묶음) | 클론 튜토리얼 12장의 "이번 장에서 할 일" 첫 문단(배포와 운영 DB). 인자: name(프로젝트 폴더 이름. nextflix 또는 claudle), reul(이름 뒤 조사 "를" 또는 "을") | docs/blocks/clone-deploy-intro.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-deploy-neon` | (글 묶음) | 클론 튜토리얼 12장의 3단계 Neon 운영 DB(프롬프트, 하는 일, 성공 기준). 인자: name(프로젝트 폴더 이름. nextflix 또는 claudle) | docs/blocks/clone-deploy-neon.md | 묶음 원본을 고친다 | 2 |
@@ -548,7 +532,7 @@
 | `b:clone-deploy-prod-account` | (글 묶음) | 클론 튜토리얼 12장의 5단계 성공 기준 아래 문단(운영 DB의 계정은 따로다) | docs/blocks/clone-deploy-prod-account.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-deploy-prod-run` | (글 묶음) | 클론 튜토리얼 12장의 5단계 에이전트 순서 목록의 끝 두 줄(운영 배포, 결과 보고). 인자: n(운영 배포 줄의 번호), next(보고 줄의 번호). 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-deploy-prod-run.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-deploy-prod-steps` | (글 묶음) | 클론 튜토리얼 12장의 5단계 에이전트 순서 목록의 1~4번(검사, 릴리스, 마이그레이션). 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-deploy-prod-steps.md | 묶음 원본을 고친다 | 2 |
-| `b:clone-deploy-qa-finish` | (글 묶음) | 클론 튜토리얼 12장의 "에이전트가 물어보면" 표의 라운드 끝 마무리 행. 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-deploy-qa-finish.md | 묶음 원본을 고친다 | 2 |
+| `b:clone-deploy-qa-finish` | (글 묶음) | 클론 튜토리얼 12장의 "에이전트가 물어보면" 표의 확인한 뒤 어디까지 할지 행. 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-deploy-qa-finish.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-deploy-qa-intro` | (글 묶음) | 클론 튜토리얼 12장의 "에이전트가 물어보면" 첫 문단 | docs/blocks/clone-deploy-qa-intro.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-deploy-qa-rows` | (글 묶음) | 클론 튜토리얼 12장의 "에이전트가 물어보면" 표의 Vercel·Neon·릴리스·마이그레이션 행. 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-deploy-qa-rows.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-deploy-tools` | (글 묶음) | 클론 튜토리얼 12장의 1단계(계정 만들기, 도구와 로그인 확인, 성공 기준) | docs/blocks/clone-deploy-tools.md | 묶음 원본을 고친다 | 2 |
@@ -579,10 +563,10 @@
 | `b:clone-plan-confirm` | (글 묶음) | 클론 튜토리얼 2장의 2단계 첫 문단과 프롬프트(질문에 답하고 확정한다) | docs/blocks/clone-plan-confirm.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-plan-intro` | (글 묶음) | 클론 튜토리얼 2장의 "이번 장에서 할 일" 문단(프리셋 팩으로 기획 문서를 채운다) | docs/blocks/clone-plan-intro.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-plan-qa` | (글 묶음) | 클론 튜토리얼 2장의 "에이전트가 물어보면" 표와 다음 장 링크 | docs/blocks/clone-plan-qa.md | 묶음 원본을 고친다 | 2 |
-| `b:clone-plan-reads` | (글 묶음) | 클론 튜토리얼 2장의 1단계 프롬프트 아래 문단(에이전트가 팩을 읽고 질문을 한 번에 보낸다) | docs/blocks/clone-plan-reads.md | 묶음 원본을 고친다 | 2 |
+| `b:clone-plan-reads` | (글 묶음) | 클론 튜토리얼 2장의 1단계 프롬프트 아래 문단(에이전트가 팩을 읽고 빈 것만 묻는다) | docs/blocks/clone-plan-reads.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-plan-rename-tip` | (글 묶음) | 클론 튜토리얼 2장의 이름 바꾸기 TIP의 뒷부분(팩 파일은 고치지 않는다). 인용 상자 중간이라 묶음 표시를 달면 인용 상자가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-plan-rename-tip.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-plan-start` | (글 묶음) | 클론 튜토리얼 2장의 1단계 첫 문단(1장의 새 프로젝트 폴더에서 연 에이전트에 보낸다, 서비스 이름). 인자: name(프로젝트 폴더 이름. nextflix 또는 claudle), neun(이름 뒤 조사 "는" 또는 "은") | docs/blocks/clone-plan-start.md | 묶음 원본을 고친다 | 2 |
-| `b:clone-plan-success-sitemap` | (글 묶음) | 클론 튜토리얼 2장의 2단계 성공 기준의 끝 줄(사이트맵 확정). 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-plan-success-sitemap.md | 묶음 원본을 고친다 | 2 |
+| `b:clone-plan-success-sitemap` | (글 묶음) | 클론 튜토리얼 2장의 2단계 성공 기준의 끝 줄(사이트맵에 빠진 화면이 없다). 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-plan-success-sitemap.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-plan-trouble-answer` | (글 묶음) | 클론 튜토리얼 2장의 "막히면"의 끝 줄(답을 잘못 보냈을 때). 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-plan-trouble-answer.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-plan-trouble-early` | (글 묶음) | 클론 튜토리얼 2장의 "막히면"의 화면이나 디자인 후보 찾기를 먼저 시작할 때, 문서에 팩의 서비스 이름이 남았을 때 세 줄. 인자: name(프로젝트 폴더 이름. nextflix 또는 claudle), ga(이름 뒤 조사 "가" 또는 "이"). 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-plan-trouble-early.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-readme-chapter-rows-end` | (글 묶음) | 클론 튜토리얼 README의 장 표의 11·12장 행. 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-readme-chapter-rows-end.md | 묶음 원본을 고친다 | 2 |
@@ -602,14 +586,14 @@
 | `b:clone-readme-qa-tail` | (글 묶음) | 클론 튜토리얼 README의 "답하며 4장까지 가기" 표의 끝 두 행(스킬 업데이트, 결과 확인). 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-readme-qa-tail.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-readme-stage-note` | (글 묶음) | 클론 튜토리얼 README "단계별 예상" 표 위 안내(칸은 최솟값) | docs/blocks/clone-readme-stage-note.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-readme-workfolder` | (글 묶음) | 클론 튜토리얼 README의 1단계 작업 폴더 문단과 폴더 표. 인자: name(프로젝트 폴더 이름. nextflix 또는 claudle) | docs/blocks/clone-readme-workfolder.md | 묶음 원본을 고친다 | 2 |
-| `b:clone-screens-confirmed` | (글 묶음) | 클론 튜토리얼 4장의 확인한 뒤 문단(라운드가 닫히고 커밋한다) | docs/blocks/clone-screens-confirmed.md | 묶음 원본을 고친다 | 2 |
+| `b:clone-screens-confirmed` | (글 묶음) | 클론 튜토리얼 4장의 확인한 뒤 문단(일을 닫고 커밋한다) | docs/blocks/clone-screens-confirmed.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-screens-preset-site` | (글 묶음) | 클론 튜토리얼 4장의 "이번 장에서 할 일"의 프리셋 사이트 문단. 인자: name(프로젝트 폴더 이름. nextflix 또는 claudle) | docs/blocks/clone-screens-preset-site.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-screens-review` | (글 묶음) | 클론 튜토리얼 4장의 2단계 첫 문단(다 만들면 확인을 요청한다) | docs/blocks/clone-screens-review.md | 묶음 원본을 고친다 | 2 |
-| `b:clone-screens-steps-check` | (글 묶음) | 클론 튜토리얼 4장의 1단계 에이전트가 하는 일 목록의 끝 두 줄(화면 확인과 디자인 리뷰). 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-screens-steps-check.md | 묶음 원본을 고친다 | 2 |
+| `b:clone-screens-steps-check` | (글 묶음) | 클론 튜토리얼 4장의 1단계 에이전트가 하는 일 목록의 끝 두 줄(기계 확인과 남의 눈). 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-screens-steps-check.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-screens-steps-copy` | (글 묶음) | 클론 튜토리얼 4장의 1단계 에이전트가 하는 일 목록의 첫 두 줄(팩의 데이터와 그림 복사). 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-screens-steps-copy.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-screens-trouble-images` | (글 묶음) | 클론 튜토리얼 4장의 "막히면"의 첫 줄(그림을 못 찾을 때). 인자: name(프로젝트 폴더 이름. nextflix 또는 claudle). 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-screens-trouble-images.md | 묶음 원본을 고친다 | 2 |
 | `b:clone-screens-trouble-rename` | (글 묶음) | 클론 튜토리얼 4장의 "막히면" 끝 줄(이름을 바꿨는데 화면에 팩의 서비스 이름이 남았을 때). 인자: name(프로젝트 폴더 이름. nextflix 또는 claudle), ga(이름 뒤 조사 "가" 또는 "이"). 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/clone-screens-trouble-rename.md | 묶음 원본을 고친다 | 2 |
-| `b:codex-hooks-line` | (글 묶음) | 클론 튜토리얼에서 새 프로젝트 폴더를 Codex로 열었을 때 디자인 검사기 훅과 프로킷 훅을 믿는다고 확인하는 안내 줄 | docs/blocks/codex-hooks-line.md | 묶음 원본을 고친다 | 4 |
+| `b:codex-hooks-line` | (글 묶음) | 클론 튜토리얼에서 새 프로젝트 폴더를 Codex로 열었을 때 프로킷 훅을 믿는다고 확인하는 안내 줄 | docs/blocks/codex-hooks-line.md | 묶음 원본을 고친다 | 4 |
 | `b:continue-line` | (글 묶음) | "알려 준 한 줄로 이어 가기"의 명령 블록(묻지 않고 진행하게 여는 명령으로 새 프로젝트 폴더를 연다). 인자: folder(프로젝트 폴더) | docs/blocks/continue-line.md | 묶음 원본을 고친다 | 3 |
 | `b:cost-note` | (글 묶음) | 시간과 비용 표 아래의 안내(시간의 앞 숫자와 토큰은 최솟값, 토큰도 늘 수 있다). tutorials/<묶음>/ 쪽에서 쓴다 | docs/blocks/cost-note.md | 묶음 원본을 고친다 | 12 |
 | `b:course-trouble` | (글 묶음) | 클론 튜토리얼 README(tutorials/01-nextflix, 02-claudle)의 "막히면" 목록 전체(첫 프롬프트 공통 줄, 프리셋 팩, Docker, 한도). 목록이 끊기지 않게 목록 전체를 묶는다. 인자: folder와 name(둘 다 프로젝트 이름. 포함한 first-trouble은 folder, trouble-pack은 name을 쓴다), iyo(이름 뒤 "예요" 또는 "이에요") | docs/blocks/course-trouble.md | 묶음 원본을 고친다 | 2 |
@@ -618,19 +602,18 @@
 | `b:env-vscode-tip` | (글 묶음) | `.env` 파일을 VS Code로 만드는 1~2번을 에이전트에게 부탁해도 된다는 TIP. tutorials/reference/costs-and-keys.md(이미지 키)와 deploy.md(배포 토큰)가 쓴다. 인자: what(붙여 넣을 것. 조사까지 "키를" 또는 "토큰을") | docs/blocks/env-vscode-tip.md | 묶음 원본을 고친다 | 2 |
 | `b:exit-line` | (글 묶음) | "3. 알려 준 한 줄로 이어 가기"의 첫 문단(에이전트를 닫고 알려 준 한 줄을 터미널에 붙여 넣는다). 바로 뒤에 continue-line 묶음이 온다 | docs/blocks/exit-line.md | 묶음 원본을 고친다 | 3 |
 | `b:feature-round-intro` | (글 묶음) | 클론 튜토리얼 기능 장(6~10장) 도입의 프리셋 팩 설명 문단(바로 뒤에 "1. 스펙" 목록이 온다) | docs/blocks/feature-round-intro.md | 묶음 원본을 고친다 | 3 |
-| `b:feature-round-outro` | (글 묶음) | 클론 튜토리얼 기능 장(6~10장) "에이전트가 물어보면" 첫 문단(5장처럼 라운드 하나로 진행, 질문 표 안내, 선택지 창 안내). 11장의 같은 자리는 clone-check-qa가 품는다. 인자: auth(5장 파일 이름). 앞 장 질문 표는 trouble-prev-chapter, 질문 행은 qa-row-spec | docs/blocks/feature-round-outro.md | 묶음 원본을 고친다 | 10 |
-| `b:feature-round-review` | (글 묶음) | 클론 튜토리얼 기능 장(6~10장) 에이전트 순서 목록의 리뷰 뒤 확인 요청 줄. 인자: n(번호 매긴 목록의 번호). 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/feature-round-review.md | 묶음 원본을 고친다 | 10 |
-| `b:feature-round-spec` | (글 묶음) | 클론 튜토리얼 기능 장(6~10장) 에이전트 순서 목록의 1번 줄(스펙 확인). 목록 한 줄이거나 표 한 행이라 묶음 표시를 달면 목록·표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/feature-round-spec.md | 묶음 원본을 고친다 | 10 |
+| `b:feature-round-outro` | (글 묶음) | 클론 튜토리얼 기능 장(6~10장) "에이전트가 물어보면" 첫 문단(5장처럼 진행, 질문 표 안내, 선택지 창 안내). 11장의 같은 자리는 clone-check-qa가 품는다. 인자: auth(5장 파일 이름). 앞 장 질문 표는 trouble-prev-chapter, 질문 행은 qa-row-spec | docs/blocks/feature-round-outro.md | 묶음 원본을 고친다 | 10 |
+| `b:feature-round-review` | (글 묶음) | 클론 튜토리얼 기능 장(6~10장) 에이전트 순서 목록의 검토 뒤 확인 요청 줄. 인자: n(번호 매긴 목록의 번호). 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/feature-round-review.md | 묶음 원본을 고친다 | 10 |
+| `b:feature-round-spec` | (글 묶음) | 클론 튜토리얼 기능 장(6~10장) 에이전트 순서 목록의 1번 줄(묻고 스펙 쓰기). 목록 한 줄이거나 표 한 행이라 묶음 표시를 달면 목록·표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/feature-round-spec.md | 묶음 원본을 고친다 | 10 |
 | `b:first-trouble` | (글 묶음) | 작업 폴더에서 첫 프롬프트를 보낸 뒤 "막히면"의 공통 줄(비밀번호, git 설치 창, 이미 있는 폴더, 옛 pro-kit, 이어 갈 한 줄). 인자: folder(프로젝트 폴더) | docs/blocks/first-trouble.md | 묶음 원본을 고친다 | 3 |
 | `b:install-claude` | (글 묶음) | Claude Code 설치 명령 블록 | docs/blocks/install-claude.md | 묶음 원본을 고친다 | 1 |
 | `b:install-codex` | (글 묶음) | Codex 설치 명령 블록. 이미지 그리기 준비(Claude Code가 Codex CLI를 쓸 때)에서도 쓴다 | docs/blocks/install-codex.md | 묶음 원본을 고친다 | 2 |
 | `b:limit-line` | (글 묶음) | 프리셋 쪽 "시간과 비용"의 구독 한도 줄(프리셋 팩으로 만들 때). tutorials/samples/ 쪽에서 쓴다. 인자: name(프리셋 이름) | docs/blocks/limit-line.md | 묶음 원본을 고친다 | 9 |
-| `b:open-agent` | (글 묶음) | 에이전트를 묻지 않고 진행하게 여는 명령 블록. 인자: cd(첫 줄. 없으면 작업 폴더를 만들고 들어가는 줄). 다른 에이전트의 옵션은 tutorials/reference/claude-code-and-codex.md | docs/blocks/open-agent.md | 묶음 원본을 고친다 | 11 |
+| `b:open-agent` | (글 묶음) | 에이전트를 묻지 않고 진행하게 여는 명령 블록. 인자: cd(첫 줄. 없으면 작업 폴더를 만들고 들어가는 줄). 다른 에이전트의 옵션은 tutorials/reference/claude-code-and-codex.md | docs/blocks/open-agent.md | 묶음 원본을 고친다 | 13 |
 | `b:open-already-line` | (글 묶음) | 클론 튜토리얼 README(01-nextflix, 02-claudle)와 컨셉으로 화면 만들기 README(samples)의 "1. 작업 폴더에서 에이전트 열기" 첫 문단 | docs/blocks/open-already-line.md | 묶음 원본을 고친다 | 3 |
 | `b:open-in-kit` | (글 묶음) | handbook 시작 쪽 pro-kit 폴더에서 에이전트를 여는 명령 블록(요청 없이 여는 명령은 `agent.<이름>.start`) | docs/blocks/open-in-kit.md | 묶음 원본을 고친다 | 1 |
-| `b:open-in-project` | (글 묶음) | handbook 시작 쪽 새 프로젝트 폴더에서 화면 디자인 검사(impeccable을 고른 프로젝트)를 켜고 에이전트를 여는 명령 블록(요청 없이 여는 명령은 `agent.<이름>.start`) | docs/blocks/open-in-project.md | 묶음 원본을 고친다 | 1 |
+| `b:open-in-project` | (글 묶음) | handbook 시작 쪽 새 프로젝트 폴더에서 에이전트를 여는 명령 블록(요청 없이 여는 명령은 `agent.<이름>.start`) | docs/blocks/open-in-project.md | 묶음 원본을 고친다 | 1 |
 | `b:open-new-folder` | (글 묶음) | "3. 알려 준 한 줄로 이어 가기" 뒤의 새 프로젝트 폴더 안내 문단. 인자: extra("켜져요." 뒤에 끼우는 문장. 끝에 띄어쓰기를 둔다. 없으면 끼우지 않는다) | docs/blocks/open-new-folder.md | 묶음 원본을 고친다 | 3 |
-| `b:open-with-hooks` | (글 묶음) | 클론 튜토리얼 1장의 "새 폴더에서 에이전트 열기" 명령 블록(기본 UI 스킬 impeccable의 디자인 검사기 훅을 켜고 묻지 않고 진행하게 연다). 인자: folder(프로젝트 폴더) | docs/blocks/open-with-hooks.md | 묶음 원본을 고친다 | 2 |
 | `b:preset-actual-line` | (글 묶음) | 프리셋 쪽 "만든 사람이 실제로 쓴 값"의 문단(프리셋을 만들 때 든 시간과 토큰). 값은 doc-values.json presets.<이름>.actual.total(토큰과 캐시 포함은 달러에서 계산). tutorials/samples/ 쪽에서 올곧(olgot)을 뺀 프리셋이 쓴다. 인자: name(프리셋 이름) | docs/blocks/preset-actual-line.md | 묶음 원본을 고친다 | 8 |
 | `b:preset-cost-detail` | (글 묶음) | 프리셋 쪽 "단계별 예상" 표 아래의 두 문단(나만의 서비스로 바꿀 때 더 드는 값, 어림의 근거) | docs/blocks/preset-cost-detail.md | 묶음 원본을 고친다 | 9 |
 | `b:preset-default-features` | (글 묶음) | 신규 프리셋과 팩 기반 화면 제작 프롬프트의 모드·언어 기본 기능. 다른 묶음 안에서 함께 쓴다 | docs/blocks/preset-default-features.md | 묶음 원본을 고친다 | 41 |
@@ -647,20 +630,17 @@
 | `b:preset-stage-intro` | (글 묶음) | 프리셋 쪽 "단계별 예상" 표 위 안내(칸은 최솟값, 합계의 시간만 범위). tutorials/samples/ 쪽에서 쓴다 | docs/blocks/preset-stage-intro.md | 묶음 원본을 고친다 | 9 |
 | `b:preset-time-line` | (글 묶음) | 프리셋 쪽 "시간과 비용"의 첫 문단(프리셋 팩으로 만들 때와 처음부터 만들 때의 시간 범위와 최소 토큰). tutorials/samples/ 쪽에서 올곧(olgot)을 뺀 프리셋이 쓴다. 인자: name(프리셋 이름) | docs/blocks/preset-time-line.md | 묶음 원본을 고친다 | 8 |
 | `b:process-flow-diagram` | (글 묶음) | tutorials/reference/process-and-time.md "시작하는 방법 세 가지"의 흐름도(mermaid). 세 시작점(레퍼런스 리서치, 프리셋 팩, 내 컨셉)이 한 흐름의 어디로 들어가는지 보인다. 단계 이름은 README "프로킷은 이렇게 일합니다"와 홈페이지 워크플로우에 맞춘다 | docs/blocks/process-flow-diagram.md | 묶음 원본을 고친다 | 1 |
-| `b:process-gantt-claudle` | (글 묶음) | tutorials/reference/process-and-time.md "예시로 보는 시간"의 Claudle 풀 사이클 gantt(가로축은 시작부터 걸린 시간). 막대 길이는 preset.claudle.prep.*·actual.*의 .min(분). 라운드 사이에 사람을 기다린 시간은 빼고 이어 그린다 | docs/blocks/process-gantt-claudle.md | 묶음 원본을 고친다 | 1 |
+| `b:process-gantt-claudle` | (글 묶음) | tutorials/reference/process-and-time.md "예시로 보는 시간"의 Claudle 풀 사이클 gantt(가로축은 시작부터 걸린 시간). 막대 길이는 preset.claudle.prep.*·actual.*의 .min(분). 작업 사이에 사람을 기다린 시간은 빼고 이어 그린다 | docs/blocks/process-gantt-claudle.md | 묶음 원본을 고친다 | 1 |
 | `b:process-pie` | (글 묶음) | tutorials/reference/process-and-time.md "시간이 어디에 쓰이나요"의 원그래프(mermaid pie, 단위 분). 값은 doc-values.json process.pie(메인 에이전트가 일한 시간을 도구 종류로 나눈 실측). 인자: name(claudle·olgot), title(그래프 제목. 숫자를 넣지 않는다) | docs/blocks/process-pie.md | 묶음 원본을 고친다 | 2 |
 | `b:project-structure-tree` | (글 묶음) | handbook/reference/project-structure.md "폴더 한눈에 보기"의 폴더 트리. UI 판에도 들어가서 판마다 다른 스킬 수는 적지 않는다 | docs/blocks/project-structure-tree.md | 묶음 원본을 고친다 | 1 |
 | `b:prompt-varies-line` | (글 묶음) | "같은 프롬프트라도 결과는 매번 달라요" 안내 줄. 클론 튜토리얼 README(01-nextflix, 02-claudle)와 tutorials/samples/README.md가 쓴다. 목록 한 줄이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/prompt-varies-line.md | 묶음 원본을 고친다 | 3 |
 | `b:qa-row-color` | (글 묶음) | 튜토리얼 "에이전트가 물어보면" 표의 대표 색 행(3장 표와 클론 튜토리얼 README "답하며 4장까지 가기" 표). clone-design-qa, clone-readme-qa-rows 묶음이 품는다. 목록 한 줄이거나 표 한 행이라 묶음 표시를 달면 목록·표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/qa-row-color.md | 묶음 원본을 고친다 | 4 |
 | `b:qa-row-confirm` | (글 묶음) | 튜토리얼 README "답하며 4장까지 가기" 표의 결과 확인 행. clone-readme-qa-tail 묶음이 품는다. 목록 한 줄이거나 표 한 행이라 묶음 표시를 달면 목록·표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/qa-row-confirm.md | 묶음 원본을 고친다 | 3 |
 | `b:qa-row-markdown` | (글 묶음) | Claudle 4장과 README "에이전트가 물어보면" 표의 스트리밍 마크다운 도구 설치 행. 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/qa-row-markdown.md | 묶음 원본을 고친다 | 2 |
-| `b:qa-row-plan` | (글 묶음) | 클론 튜토리얼 기능 장(5~10장) "에이전트가 물어보면" 표의 계획 확인 행. clone-auth-qa 묶음이 품는다. 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/qa-row-plan.md | 묶음 원본을 고친다 | 8 |
-| `b:qa-row-polish` | (글 묶음) | 튜토리얼 "에이전트가 물어보면" 표의 디자인 점수 질문 행. 목록 한 줄이거나 표 한 행이라 묶음 표시를 달면 목록·표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/qa-row-polish.md | 묶음 원본을 고친다 | 8 |
 | `b:qa-row-review` | (글 묶음) | 클론 튜토리얼 4장 "에이전트가 물어보면" 표의 결과 확인 행(알려 준 주소로 둘러본 뒤 확인하거나 고칠 곳을 말한다). 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/qa-row-review.md | 묶음 원본을 고친다 | 2 |
 | `b:qa-row-run` | (글 묶음) | 튜토리얼 1장 "에이전트가 물어보면" 표의 명령 허락 행. clone-create-qa 묶음이 품는다. 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/qa-row-run.md | 묶음 원본을 고친다 | 3 |
-| `b:qa-row-security` | (글 묶음) | 클론 튜토리얼 기능 장 "에이전트가 물어보면" 표의 보안 리뷰 행. clone-auth-qa 묶음이 품는다. 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/qa-row-security.md | 묶음 원본을 고친다 | 3 |
 | `b:qa-row-see` | (글 묶음) | 클론 튜토리얼 "에이전트가 물어보면" 표의 직접 보고 확인하는 행(6장, 11장). clone-check-qa 묶음이 품는다. 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/qa-row-see.md | 묶음 원본을 고친다 | 3 |
-| `b:qa-row-spec` | (글 묶음) | 클론 튜토리얼 기능 장(5~10장) "에이전트가 물어보면" 표의 스펙 확인 행. 목록 한 줄이거나 표 한 행이라 묶음 표시를 달면 목록·표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/qa-row-spec.md | 묶음 원본을 고친다 | 11 |
+| `b:qa-row-spec` | (글 묶음) | 클론 튜토리얼 기능 장(5~10장) "에이전트가 물어보면" 표의 결과가 달라지는 것을 묻는 행. 목록 한 줄이거나 표 한 행이라 묶음 표시를 달면 목록·표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/qa-row-spec.md | 묶음 원본을 고친다 | 11 |
 | `b:qa-row-transition` | (글 묶음) | 튜토리얼 화면 만들기 "에이전트가 물어보면" 표의 페이지 전환 도구 설치 행(Nextflix 4장과 README, 컨셉으로 화면 만들기 5장). 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/qa-row-transition.md | 묶음 원본을 고친다 | 3 |
 | `b:qa-row-trust` | (글 묶음) | 튜토리얼 1장 "에이전트가 물어보면" 표의 폴더 믿기 행. clone-create-qa 묶음이 품는다. 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/qa-row-trust.md | 묶음 원본을 고친다 | 3 |
 | `b:qa-row-wireframe` | (글 묶음) | 튜토리얼 "에이전트가 물어보면" 표의 화면 구성 카드 행. clone-design-qa 묶음이 품는다. 목록 한 줄이거나 표 한 행이라 묶음 표시를 달면 목록·표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/qa-row-wireframe.md | 묶음 원본을 고친다 | 3 |
@@ -674,7 +654,7 @@
 | `b:skill-effect-chart` | (글 묶음) | handbook/reference/verification.md "스킬이 있을 때와 없을 때"의 막대그래프(mermaid xychart). 값은 같은 절 표와 같이 eval.<스킬>.with/without(neon VERIFICATION.md 스킬 동작 eval에서 읽는 값, doc-values.json)이다 | docs/blocks/skill-effect-chart.md | 묶음 원본을 고친다 | 1 |
 | `b:start-check-prompt` | (글 묶음) | tutorials/start/README.md "pro-kit 받기"의 에이전트에게 부탁하는 첫 프롬프트(준비물 확인과 pro-kit 받기). Node 판은 값으로 채운다 | docs/blocks/start-check-prompt.md | 묶음 원본을 고친다 | 1 |
 | `b:tpl-readme-after-install-format` | (글 묶음) | 두 템플릿 README "설치한 뒤" 번호 목록의 2번(포맷 정리와 첫 커밋). 번호 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다. 인자: dir(커밋에 더 넣을 폴더 목록. 쉼표와 띄어쓰기로 끝낸다. 없으면 붙이지 않는다) | docs/blocks/tpl-readme-after-install-format.md | 묶음 원본을 고친다 | 2 |
-| `b:tpl-readme-after-install-steps` | (글 묶음) | 두 템플릿 README "설치한 뒤" 번호 목록의 3~7번(새 세션, impeccable 훅, 용어집, 라운드, 첫 화면). 번호 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/tpl-readme-after-install-steps.md | 묶음 원본을 고친다 | 2 |
+| `b:tpl-readme-after-install-steps` | (글 묶음) | 두 템플릿 README "설치한 뒤" 번호 목록의 3~6번(새 세션, 기획, 요청, 첫 화면). 번호 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/tpl-readme-after-install-steps.md | 묶음 원본을 고친다 | 2 |
 | `b:tpl-readme-clone` | (글 묶음) | 두 템플릿 README에서 팀원이 프로젝트를 클론했을 때 하는 일 문단. 인자: tail(뒤에 붙는 말. 앞에 띄어쓰기를 둔다. 없으면 붙이지 않는다) | docs/blocks/tpl-readme-clone.md | 묶음 원본을 고친다 | 2 |
 | `b:tpl-readme-commands-plugin` | (글 묶음) | 두 템플릿 README 명령 표의 플러그인 업데이트 행(supabase 템플릿은 앞에 supabase 행 둘이 더 있다). 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/tpl-readme-commands-plugin.md | 묶음 원본을 고친다 | 2 |
 | `b:tpl-readme-commands` | (글 묶음) | 두 템플릿 README "설치된 프로젝트에서 자주 쓰는 명령" 표의 공통 행(표 머리는 빼고). 표 중간이라 묶음 표시를 달면 표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다. 뒤의 행은 템플릿마다 달라 따로 두고, 같은 마지막 행은 `tpl-readme-commands-plugin`이다 | docs/blocks/tpl-readme-commands.md | 묶음 원본을 고친다 | 2 |
@@ -686,7 +666,7 @@
 | `b:tpl-readme-prereq-tools` | (글 묶음) | 두 템플릿 README "준비물" 목록의 끝 다섯 줄(Vercel CLI부터 전역에만 설치되는 도구까지). 그 앞의 DB 도구 줄(neon은 Podman과 Neon CLI, supabase는 Supabase CLI와 원격 Supabase 프로젝트)만 템플릿마다 다르다. 인자: cli(전역에만 설치되는 DB CLI. Neon CLI 또는 Supabase CLI), tail(전역 도구 줄 괄호 끝에 붙이는 말. supabase는 Homebrew 안내, 없으면 붙이지 않는다). 목록 중간이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/tpl-readme-prereq-tools.md | 묶음 원본을 고친다 | 2 |
 | `b:tpl-readme-screen-only` | (글 묶음) | 두 템플릿 README에서 화면만 만들 때 로컬 DB 시작과 첫 마이그레이션을 건너뛴다는 문단 | docs/blocks/tpl-readme-screen-only.md | 묶음 원본을 고친다 | 2 |
 | `b:tpl-readme-start-note` | (글 묶음) | 두 템플릿 README "새 프로젝트 시작" 코드 블록 바로 아래 문장(생성기와 스킬은 최신판을 받는다). 다음 줄이 템플릿마다 다른 같은 문단이라 묶음 표시를 달면 문단이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/tpl-readme-start-note.md | 묶음 원본을 고친다 | 2 |
-| `b:tpl-readme-update-existing` | (글 묶음) | 두 템플릿 README에서 이미 설치한 프로젝트에 템플릿 갱신을 반영하는 방법 문단 | docs/blocks/tpl-readme-update-existing.md | 묶음 원본을 고친다 | 2 |
+| `b:tpl-readme-update-existing` | (글 묶음) | 두 템플릿 README에서 이미 설치한 프로젝트를 새 판으로 올리는 방법 문단 | docs/blocks/tpl-readme-update-existing.md | 묶음 원본을 고친다 | 2 |
 | `b:tpl-readme-vercel-deploy` | (글 묶음) | 두 템플릿 README "Vercel 배포" 절의 환경변수 넣기, 배포 검사, 릴리스 문단 셋. 인자: url(DATABASE_URL에 넣는 주소 설명) | docs/blocks/tpl-readme-vercel-deploy.md | 묶음 원본을 고친다 | 2 |
 | `b:tpl-readme-vercel-env-files` | (글 묶음) | 두 템플릿 README "Vercel 배포" 절의 .env.development·.env.production 금지 문단과 "처음 한 번" 명령 코드 블록 | docs/blocks/tpl-readme-vercel-env-files.md | 묶음 원본을 고친다 | 2 |
 | `b:tpl-readme-vercel-env-rule` | (글 묶음) | 두 템플릿 README "Vercel 배포" 절에서 환경변수 값은 환경마다 한 곳에만 둔다는 문장(아래 표는 템플릿마다 다르다) | docs/blocks/tpl-readme-vercel-env-rule.md | 묶음 원본을 고친다 | 2 |
@@ -704,7 +684,6 @@
 | `b:trouble-prev-chapter` | (글 묶음) | 클론 튜토리얼 6~10장 "막히면"의 앞 장 줄(5장의 막히면과 같다고 알린다). 인자: auth(5장 파일 이름). 목록 한 줄이거나 표 한 행이라 묶음 표시를 달면 목록·표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/trouble-prev-chapter.md | 묶음 원본을 고친다 | 9 |
 | `b:trouble-prev-short` | (글 묶음) | 클론 튜토리얼 6장과 11장 "막히면"의 앞 장 줄(프리셋 팩 항목이 따로 있어 두 항목만 말한다. 5장의 막히면과 같다고 알린다). 인자: auth(5장 파일 이름). 목록 한 줄이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/trouble-prev-short.md | 묶음 원본을 고친다 | 3 |
 | `b:trouble-stop` | (글 묶음) | 클론 튜토리얼 4·5장 "막히면"의 중간에 멈췄어요 줄(한도에 걸렸을 때 이어 가기). 인자: name(프로젝트 이름. nextflix 또는 claudle). 목록 한 줄이라 묶음 표시를 달면 목록이 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/trouble-stop.md | 묶음 원본을 고친다 | 4 |
-| `b:ui-flow-diagram` | (글 묶음) | handbook/design/ui-flow.md 맨 앞 흐름도(mermaid). 화면 점수 기준(audit, 접근성)은 값으로 채운다 | docs/blocks/ui-flow-diagram.md | 묶음 원본을 고친다 | 1 |
 | `b:what-it-adds-diagram` | (글 묶음) | handbook/templates/what-it-adds.md "뼈대와 그 위에 더하는 것"의 흐름도(mermaid). 스킬 수와 에이전트 수는 값으로 채운다 | docs/blocks/what-it-adds-diagram.md | 묶음 원본을 고친다 | 1 |
 | `b:workfolder-row` | (글 묶음) | 작업 폴더 표("폴더, 무엇이 들어 있나요")의 ~/projects 행. clone-readme-workfolder 묶음이 품는다. 목록 한 줄이거나 표 한 행이라 묶음 표시를 달면 목록·표가 끊기므로, 표시 없이 이 원본과 같은 글로 두고 테스트(CASES)가 지킨다 | docs/blocks/workfolder-row.md | 묶음 원본을 고친다 | 3 |
 | `b:yolo-option` | (글 묶음) | 묻지 않고 진행하는 옵션(`--dangerously-skip-permissions`, Codex는 `--yolo`) 설명 문단. tutorials/start/README.md, tutorials/samples/README.md, 클론 튜토리얼 README(01-nextflix, 02-claudle)가 쓴다. 인자: tail(끝에 붙는 문장. 앞에 띄어쓰기를 둔다. 기본은 폴더 신뢰 안내, 빈 값이면 붙이지 않는다) | docs/blocks/yolo-option.md | 묶음 원본을 고친다 | 4 |
@@ -725,7 +704,6 @@
 | 프리셋 쪽 첫 문장(컨셉 설명) | `tutorials/samples/<이름>.md` 3줄 | 문장이 쪽마다 풀어 쓴 글이라 `field`·`summary`와 합치지 않았다. 컨셉 요약은 `preset.<이름>.summary` |
 | 프리셋 단계별 표의 쪽 수에 비례하는 행(나머지 페이지, 검사와 디자인 리뷰, 그림 N장)의 토큰·달러 | `tutorials/samples/<이름>.md` | 시간은 값으로 옮겼다(나머지 페이지는 쪽당 `cost.stage.page.<pack|scratch>` × 나머지 쪽 수, 그림은 장수 × `cost.image.time`을 분으로 올림, 검사와 디자인 리뷰는 단위값으로 나눠 떨어지지 않아 `presets.<이름>.stages.check`). 토큰은 쪽당 값이 프리셋마다 달라 단가 × 쪽 수로 계산되지 않는다. 합계와 5% 안에서 같은지, 칸의 달러가 규칙대로 반올림한 값인지(토큰이 `cost.tokens.<달러>` 표시면 그 달러를, 아니면 토큰 ÷ `cost.tokensPerUsd`를 반올림하고 x.5는 올림, 1 미만은 "1달러 미만"), 같은 토큰에 같은 달러를 쓰는지, 프리셋 팩 칸이 처음부터 칸보다 크지 않은지만 테스트가 본다. 쪽 수가 같은 두 프리셋(pacecrew, uptrail)의 두 행은 값이 같아 `docs/dupes-allow.txt`에 행 이름만 둔다. 합계(`doc-values.json` `presets.<이름>.pack`·`scratch`)는 직접 적는 값이고, 달러는 행 합을 5달러 단위로 반올림하며 캐시 포함은 그 달러 × `cost.cachedPerUsd`로 어림한다. 그래서 합계의 토큰과 달러가 정확히 비례하지 않을 수 있다 |
 | 목록 중간이나 표 중간이라 표시를 달지 못한 같은 글 | 클론 튜토리얼의 "막히면" 목록, 에이전트 순서 목록, "에이전트가 물어보면" 표와 단계별 예상 표, 프리셋 단계별 표의 공통 행, 두 템플릿 README의 준비물 목록과 명령 표 | 표시 없이 묶음 원본(`trouble-*`, `qa-row-*`, `feature-round-spec`·`feature-round-review`, `sample-stage-*`, 설명에 CASES라고 적힌 `clone-*`와 `tpl-readme-*`)과 같게 두고, `scripts/doc-values.cases.mjs`의 CASES로 테스트가 지킨다. 중복 검사는 이런 줄을 25자부터 본다 |
-| agent-browser 설치 정책 문장의 설치본 사본 | `templates/*/files/.agents/skills/prokit-dev-cycle/references/process-routing.md` | 설치본에는 표시를 달지 않는다. 같은 뜻이지만 `--with-global` 없이도라는 말이 붙어 문장이 달라 `policy.agentBrowser.da`와 글자가 같지 않다. 정책이 바뀌면 이 문장도 함께 고친다. 문서 쪽 문장은 모두 `policy.agentBrowser.da`(~다)·`.yo`(~요)·`.cell`(표 칸) 표시다 |
 | 카탈로그 lint 통계(`getdesign.kr 22개, getdesign.md 76개`), 측정에 쓴 모델 `Opus 5.5` | `handbook/design/design-md.md`, `handbook/reference/verification.md`, `handbook/skills/official-skills.md` | 2026-09-30 측정 기록이라 바뀌지 않는다. 지금 카탈로그 규모는 `catalogs.<이름>.count` |
 | 기록이 아닌 관리자 절차의 사람용 설명 | `handbook/templates/update-existing.md`, `handbook/start/quickstart-service.md`, `handbook/templates/installer.md` | 에이전트 규칙(`AGENTS.md`)을 사람이 읽게 풀어 쓴 쪽이다. 규칙의 원문은 `AGENTS.md`이고 쪽마다 링크가 있다. `CONTRIBUTING.md`는 명령과 링크만 둔다 |
 | 같은 책에 한 곳씩 있는 안내 문장, `THIRD_PARTY_NOTICES.md`의 "두 템플릿" | `THIRD_PARTY_NOTICES.md` | 권리 고지 문서에는 표시를 달지 않는다. source 목록은 manifest와 같은지 테스트가 본다 |

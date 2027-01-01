@@ -1,6 +1,6 @@
 # 완성팩의 설정 적용
 
-완성팩을 활용한 화면·실전 개발의 기준이다. 원본 조사·COPY와 공식 프리셋 기본 기능은 `pro-kit-preset-skills`의 `prokit-preset-create`가 소유한다. 팩 적용은 `prokit-pack-use`에서 시작한다.
+완성팩을 활용한 화면·실전 개발의 기준이다. 새 프리셋을 만드는 일은 이 프로젝트에서 하지 않는다. 팩 적용은 `prokit-pack-use`에서 시작한다.
 
 ## 기준 읽기
 
@@ -18,8 +18,8 @@
 
 loading·empty·error·비인가·긴 실제 콘텐츠에도 팩의 카드 비율·간격·모션·반응형 구조가 유지되는지 검사한다. 데이터 변화로 생긴 배치 변경을 디자인 재선택의 근거로 삼지 않는다.<!-- edition:pro --> API·DB 연결은 `prokit-web`·`prokit-api`·`prokit-db`가 맡는다.<!-- /edition -->
 
-## 실제 적용 증거
+## 확인
 
-개발 화면과 요청된 정적 HTML에서 `document.fonts`, computed style의 서체·굵기·토큰을 비교한다. 본문·버튼 4.5:1, 큰 글자·아이콘·조작부 3:1 대비와 키보드 동작을 확인한다. `export:html` 성공은 실제 설정·시각 품질의 증거가 아니다.
+개발 화면과 요청된 정적 HTML에서 `document.fonts`, computed style의 서체·굵기·토큰을 비교한다. 본문·버튼 4.5:1, 큰 글자·아이콘·조작부 3:1 대비와 키보드 동작을 확인한다. `export:html`이 성공했다고 설정과 모양이 맞는 것은 아니다.
 
-전체 페이지의 비교 방법은 `prokit-verify`의 [팩 기준 비교](../../prokit-verify/references/pack-baseline.md)를 따른다. 사용자 변경 항목과 개인화 밖 회귀를 구분해 기록한다.
+전체 페이지의 비교 방법은 `prokit-pack-use`의 [팩 기준 비교](../../prokit-pack-use/references/pack-baseline.md)를 따른다. 사용자 변경 항목과 개인화 밖 회귀를 구분해 기록한다.

@@ -12,7 +12,7 @@
 |---|---|
 | 처음이고 어떤 것을 쓸지 모르겠어요 | Claude Code나 Codex. 튜토리얼을 이 두 도구로 확인했고 질문에 답하는 법, 멈추는 법, 이어 하는 법이 [에이전트별 차이](../../tutorials/reference/claude-code-and-codex.md)에 표로 있어요 |
 | 이미 ChatGPT 요금제가 있어요 | Codex. 이미지도 자체 도구로 준비 없이 그려요 |
-| 이미 Claude 요금제가 있어요 | Claude Code. 이미지를 그리려면 ChatGPT 요금제와 Codex CLI 또는 OpenAI API 키가 더 필요하고, 없으면 배치도로 구성을 골라요 |
+| 이미 Claude 요금제가 있어요 | Claude Code. 이미지를 그리려면 ChatGPT 요금제와 Codex CLI 또는 OpenAI API 키가 더 필요하고, 없으면 이미지 없이도 보기 좋은 구성으로 만들어요 |
 | Antigravity나 Grok Build를 쓰고 있어요 | 그대로 써도 돼요. 같은 규칙과 스킬을 읽지만 시험한 범위가 좁아요(아래 “확인한 범위”) |
 
 요금제 이름과 비용은 [비용과 키](../../tutorials/reference/costs-and-keys.md)에 있어요.
@@ -23,13 +23,14 @@
 |---|---|---|---|---|
 | 규칙 | `CLAUDE.md`(`@AGENTS.md`로 `AGENTS.md`를 읽어요) | `AGENTS.md` | `AGENTS.md` | `AGENTS.md`, `CLAUDE.md` |
 | 스킬 | `.claude/skills`(`.agents/skills`로 가는 링크) | `.agents/skills` | `.agents/skills` | `.agents/skills` |
-| 서브에이전트 | `.claude/agents`(정본) | `.codex/agents`(생성물) | `.agents/agents`(생성물) | `.claude/agents` |
-| 훅(편집 막기, 스킬 기록) | `.claude/settings.json` | `.codex/hooks.json` | `.agents/hooks.json` | 확인하지 않았어요 |
+| 남의 눈을 맡는 에이전트 | `.claude/agents`(정본) | `.codex/agents`(생성물) | `.agents/agents`(생성물) | `.claude/agents` |
+| 훅 | `.claude/settings.json` | `.codex/hooks.json` | `.agents/hooks.json` | 도는지 확인하지 않았어요 |
+| 다른 에이전트의 판정 남기기 | 훅이 해요 | 훅이 해요 | 에이전트가 `pnpm dev-cycle verdict`로 남겨요 | 에이전트가 `pnpm dev-cycle verdict`로 남겨요 |
 | 이미지 그리기 | impeccable을 골랐고 `OPENAI_API_KEY`가 있으면 impeccable `generate-image`, 없으면 ChatGPT로 로그인한 Codex CLI(`gpt-image` 스킬) | 자체 도구 `image_gen` | 자체 도구 `generate_image` | 자체 도구 `image_gen` |
 | 여는 명령 | <!-- v:agent.claude.openCode -->`claude`<!-- /v --> | <!-- v:agent.codex.openCode -->`codex`<!-- /v --> | <!-- v:agent.agy.openCode -->`agy -i "<요청>"`<!-- /v --> | <!-- v:agent.grok.openCode -->`grok --trust "<요청>"`<!-- /v --> |
 | 묻지 않고 진행하게 열 때 | <!-- v:agent.claude.yoloCode -->`claude --dangerously-skip-permissions`<!-- /v --> | <!-- v:agent.codex.yoloCode -->`codex --yolo`<!-- /v --> | <!-- v:agent.agy.yoloCode -->`agy --dangerously-skip-permissions`<!-- /v --> | <!-- v:agent.grok.yoloCode -->`grok --permission-mode bypassPermissions`<!-- /v --> |
 
-서브에이전트는 구현이나 리뷰처럼 한 가지 일을 맡아 따로 일하는 보조 에이전트예요. 생성물은 `pnpm agents:sync`가 `.claude/agents`에서 만들어요. 그림을 그릴 길이 없으면 배치도로 구성을 골라요([UI/UX 흐름](../design/ui-flow.md#이미지-그리기)).
+남의 눈은 만들지 않은 에이전트가 코드를 읽고, 앱을 써 보고, 화면을 보는 일이에요([글쓴이 하나와 남의 눈](../concepts/agent-roles.md)). 생성물은 `pnpm agents:sync`가 `.claude/agents`에서 만들어요. 훅이 무엇을 하는지는 [훅이 하는 일](../concepts/harness.md#훅이-하는-일)에 있어요. 그림을 그릴 길이 없으면 이미지 없이도 보기 좋은 구성으로 만들어요([UI/UX 흐름](../design/ui-flow.md#이미지-그리기)).
 
 > [!WARNING]
 > 묻지 않고 진행하게 여는 옵션은 위험도 함께 알고 써요([묻지 않고 진행하게 열기](../../tutorials/reference/claude-code-and-codex.md#묻지-않고-진행하게-열기)).
@@ -41,8 +42,8 @@
 > [!IMPORTANT]
 > 새 프로젝트를 처음 열면 도구가 이 폴더를 믿을지 물어요. 동의해야 프로젝트 설정이 켜져요.
 
-- Claude Code: 프로젝트 플러그인(skill-creator와 고른 두뇌·과설계 방지 스킬의 플러그인)
-- Codex: `.codex/agents`의 전문 수행·실행 확인·구현 수행·전문 리뷰·최종 리뷰<!-- edition:pro -->·정밀 분석<!-- /edition --> 에이전트와 프로젝트 스킬을 써요. 라운드 없는 편집 막기와 스킬 기록 훅(`.codex/hooks.json`)은 `/hooks`에서 신뢰해야 돌아요.
+- Claude Code: 프로젝트 플러그인(skill-creator와 고른 두뇌·과설계 방지 스킬의 플러그인)과 프로킷 훅
+- Codex: `.codex/agents`의 에이전트(리뷰, 시험, 디자인<!-- edition:pro -->, 정밀 분석<!-- /edition -->)를 불러와요. 프로킷 훅(`.codex/hooks.json`)은 `/hooks`에서 따로 신뢰해야 돌아요.
   - ponytail을 고르고 `--with-global`로 Ponytail 네이티브 플러그인을 설치한 경우에는 `/hooks`에서 별도로 신뢰하고 새 세션을 열어야 훅이 자동으로 돌아요. 설치만으로 신뢰를 대신하지 않으며, 플러그인이 없어도 프로젝트의 Ponytail <!-- v:skills.codex.ponytail -->6<!-- /v -->개 스킬은 보여요.
   - 두뇌는 고른 것에 따라 쓰는 도구가 달라요([두뇌와 선택 스킬](../skills/brains.md))
 - Antigravity: 폴더를 신뢰해야 `.agents/hooks.json`의 훅이 돌아요.
@@ -50,32 +51,31 @@
 
 ### 쓰지 않는 것과 대신하는 것
 
-- **Antigravity**는 Claude 플러그인 훅, Claude Code·Codex 전용 두뇌(OMC, OMX, gstack, pstack), impeccable 편집 훅을 쓰지 않아요. 그 자리는 Codex와 같은 대체 절차(설치된 프로젝트의 `.agents/skills/prokit-dev-cycle/references/process-routing.md`)가 맡고, impeccable을 골랐다면 화면을 고친 뒤에 critique의 detector로 확인해요.
-- **Grok Build**는 Claude 호환이 기본으로 켜져 있어 사용자 전역의 Claude 플러그인과 훅, `~/.claude/CLAUDE.md`, `~/.claude/skills`도 함께 불러와요. 신뢰한 폴더에서는 프로젝트 `.claude/settings.json`과 `settings.local.json`의 훅도 읽어요. 이 훅이 실제로 도는지는 확인하지 않았으므로, impeccable을 골랐다면 Grok Build에서도 화면을 고친 뒤 critique의 detector로 확인해요.
-- **위임 기록과 편집 훅**: Claude Code, Codex, Antigravity는 서브에이전트가 스킬을 읽고 파일을 고친 기록에 그 에이전트 이름을 남기고, 코디네이터나 다른 계층 에이전트가 계층 코드를 고치려 하면 막아요. 세 도구 모두 실제 세션으로 확인했어요. Grok Build는 이 훅이 도는지 확인하지 않았어요. 훅이 돌지 않으면 코디네이터가 직접 구현하고 증거를 `degraded: Main 직접(Grok Build)`로 적어요([위임 에이전트와 리뷰 에이전트](../concepts/agent-roles.md#공식-스킬은-맡은-에이전트가-읽어요)).
+- **확인 명령은 어디서나 같아요**: `pnpm dev-cycle check`는 에이전트 도구와 상관없이 같게 돌아요. 훅은 잊었을 때 되돌려 주는 안전망이에요.
+- **훅이 없거나 돌지 않으면** 에이전트가 `check`를 직접 부르고, 다른 에이전트의 판정은 `pnpm dev-cycle verdict`로 남겨요. 커밋할 때 보는 것은 git 훅이라 도구를 가리지 않아요. 다만 `check`를 한 번도 부르지 않은 일은 잡지 못해요.
+- **에이전트를 부를 수 없는 도구면** 새 대화를 열어 `check`가 쓴 지시 파일(`.prokit/brief.md`)을 읽게 해요. 정말 부를 수 없으면 그 까닭을 기록에 남기고 닫아요.
+- **Antigravity**는 Claude 플러그인 훅과 Claude Code·Codex 전용 두뇌(OMC, OMX, gstack, pstack)를 쓰지 않아요. 그 두뇌를 골랐다면 이 도구에서는 기본 AI로 진행해요.
+- **Grok Build**는 Claude 호환이 기본으로 켜져 있어 사용자 전역의 Claude 플러그인과 훅, `~/.claude/CLAUDE.md`, `~/.claude/skills`도 함께 불러와요. 신뢰한 폴더에서는 프로젝트 `.claude/settings.json`과 `settings.local.json`의 훅도 읽지만, 실제로 도는지는 확인하지 않았어요.
 
 <!-- edition:pro -->
 ### 확인한 범위
 
-**네 도구 모두 같은 규칙과 스킬을 읽지만, 실제 세션으로 어디까지 시험했는지는 도구마다 달라요.** 아래는 확인한 판과 범위만 줄였어요. 채점 점수, 고친 점, 시험 방법은 [검증 결과](../reference/verification.md#실제-에이전트-세션-시험-2026-10-22)와 템플릿의 `VERIFICATION.md`에 있어요.
+**네 도구 모두 같은 규칙과 스킬을 읽지만, 실제 세션으로 어디까지 시험했는지는 도구마다 달라요.** 아래는 프로킷 1판으로 시험한 기록이에요. 채점 점수, 고친 점, 시험 방법은 [검증 결과](../reference/verification.md#실제-에이전트-세션-시험-2026-10-22)와 템플릿의 `VERIFICATION.md`에 있어요.
 
 | 도구 | 확인한 판과 날짜 | 어디까지 |
 |---|---|---|
-| Antigravity | CLI 1.3.1, 2026-10-08 | 새로 설치한 프로젝트에서 첫 화면 제목을 바꾸는 라운드를 사용자 확인 직전까지 진행했어요 |
-| Grok Build | 1.0.46, 2026-10-08 | 규칙, 스킬, 에이전트를 읽고 대조표를 여는 데까지 확인했어요. 리뷰와 audit은 무료 사용량 한도에 걸려 확인하지 못했어요 |
-| Antigravity | CLI 1.4.5(Gemini 3.8 Flash), 2026-10-22 | 전환 프로젝트의 정밀 분석부터 첫 Task 세부 계획까지, 진행 계획 라운드, 계획 리뷰, 사용자 확인, 커밋, Task 라운드를 거쳤어요 |
+| Antigravity | CLI 1.3.1, 2026-10-08 | 새로 설치한 프로젝트에서 첫 화면 제목을 바꾸는 일을 사용자 확인 직전까지 진행했어요 |
+| Grok Build | 1.0.46, 2026-10-08 | 규칙, 스킬, 에이전트를 읽고 일을 시작하는 데까지 확인했어요. 리뷰와 마지막 검사는 무료 사용량 한도에 걸려 확인하지 못했어요 |
+| Antigravity | CLI 1.4.5(Gemini 3.8 Flash), 2026-10-22 | 전환 프로젝트의 정밀 분석부터 진행 계획, 계획 리뷰, 사용자 확인, 커밋을 거쳐 첫 Task까지 했어요 |
 | Codex | CLI 0.163, 2026-10-22 | 같은 전환 시나리오를 했어요. 분석과 리뷰는 Codex 하위 에이전트로 떴고 기존 코드는 읽기만 했어요 |
-| Claude Code | 2.1.316, 2026-11-01 | 위임 기록과 편집 훅만 따로 시험했어요. 계층 에이전트 셋(DB, 서버·API, 화면)이 스킬을 읽고 고친 기록에 각자 이름이 남았고, 다른 계층 파일 편집은 막혔어요 |
-| Codex | CLI 0.166.0, 2026-11-01 | 위임 기록과 편집 훅만 따로 시험했어요. 계층 에이전트 셋(DB, 서버·API, 화면)이 스킬을 읽고 고친 기록에 각자 이름이 남았고, 다른 계층 파일 편집은 막혔어요 |
-| Antigravity | CLI 1.4.12, 2026-11-01 | 위임 기록과 편집 훅만 따로 시험했어요. 계층 에이전트 셋(DB, 서버·API, 화면)이 스킬을 읽고 고친 기록에 각자 이름이 남았고, 다른 계층 파일 편집은 막혔어요 |
-| Claude Code, Codex, Antigravity | 2.1.316, CLI 0.166.0, CLI 1.4.12, 2026-11-02 | 같은 기능 요청(로그인한 사용자의 북마크)을 F 라운드로 사용자 확인 직전까지 돌렸어요. 세 도구 모두 계층 에이전트의 읽기와 편집 기록이 남았고 코디네이터의 편집에 계층 파일은 없었어요. 사람이 화면을 써 본 뒤의 마무리는 Claude Code 프로젝트 하나로만 봤어요 |
+| Claude Code, Codex, Antigravity | 2.1.316, CLI 0.166.0, CLI 1.4.12, 2026-11-01 | 1판의 편집 기록 훅과 편집 막기 훅이 세 도구에서 모두 돌았어요. 이 두 훅은 2판에서 없앴어요 |
+| Claude Code, Codex, Antigravity | 2.1.316, CLI 0.166.0, CLI 1.4.12, 2026-11-02 | 같은 기능 요청(로그인한 사용자의 북마크)을 사용자 확인 직전까지 돌렸어요. 사람이 화면을 써 본 뒤의 마무리는 Claude Code 프로젝트 하나로만 봤어요 |
 | Codex, Antigravity | CLI 0.166.0, CLI 1.4.12, 2026-11-03 | UI 스킬을 바꿔 가며 같은 화면 요청을 돌렸어요. Codex는 hallmark, Antigravity는 기본 AI와 hallmark로 사용자 확인 직전까지 진행했어요. Antigravity는 계정의 사용 한도에 한 번 걸려 다른 계정으로 다시 돌렸어요 |
 
 표 밖의 한계는 이래요.
 
 - 2026-10-22 시험은 전환 시나리오 하나만 했고, Grok Build는 이 시나리오를 시험하지 않았어요.
-- 외부 위임과 자원 관리는 위 표와 따로 확인했어요. Codex는 실제 네이티브 수행자의 실행 기록을 확인했어요. 다른 도구는 로그인, 명령 권한, 실행 기록 문제로 완료를 확인하지 못했어요.
-- 지원 파일이 있다는 사실을 실제 실행 통과로 세지 않아요([최종 증분 인수와 한계](../../docs/reports/2026-10-09-orchestration-resources/README.md#한계)).
+- 지원 파일이 있다는 사실을 실제 실행 통과로 세지 않아요.
 
 기록 위치: [neon VERIFICATION](../../templates/prokit-next-neon/VERIFICATION.md#실제-프로젝트-시험-prokit-init과-정밀-분석진행-계획-2026-10-22-추가) · [neon Antigravity·Grok Build](../../templates/prokit-next-neon/VERIFICATION.md#antigravitygrok-build-2026-10-08-추가) · [supabase](../../templates/prokit-next-supabase/VERIFICATION.md#antigravitygrok-build-2026-10-08-추가)
 <!-- /edition -->
@@ -86,6 +86,6 @@
 - [처음 한 시간](first-hour.md)
 - [준비물](requirements.md)
 - [검증 결과](../reference/verification.md)
-- [위임 에이전트와 리뷰 에이전트](../concepts/agent-roles.md)
+- [글쓴이 하나와 남의 눈](../concepts/agent-roles.md)
 - [Claude Code와 Codex](../../tutorials/reference/claude-code-and-codex.md)
 - [자주 묻는 질문](../reference/faq.md)

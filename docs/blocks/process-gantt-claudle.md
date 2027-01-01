@@ -1,7 +1,7 @@
-<!-- tutorials/reference/process-and-time.md "예시로 보는 시간"의 Claudle 풀 사이클 gantt(가로축은 시작부터 걸린 시간). 막대 길이는 preset.claudle.prep.*·actual.*의 .min(분). 라운드 사이에 사람을 기다린 시간은 빼고 이어 그린다 -->
+<!-- tutorials/reference/process-and-time.md "예시로 보는 시간"의 Claudle 풀 사이클 gantt(가로축은 시작부터 걸린 시간). 막대 길이는 preset.claudle.prep.*·actual.*의 .min(분). 작업 사이에 사람을 기다린 시간은 빼고 이어 그린다 -->
 ```mermaid
 gantt
-  title Claudle 풀 사이클(라운드 사이에 기다린 시간은 뺐어요)
+  title Claudle 풀 사이클(작업 사이에 기다린 시간은 뺐어요)
   dateFormat HH:mm
   axisFormat %H:%M
   todayMarker off

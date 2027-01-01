@@ -1,109 +1,60 @@
 <!-- prokit-template:start -->
-# 에이전트 공통 규칙
+# 일하는 법
 
-이 프로젝트는 Better-T-Stack으로 만든 Next.js 풀스택 앱이다. Next.js App Router(`apps/web`), oRPC(`packages/api`), Better Auth(`packages/auth`), Drizzle + Postgres(`packages/db`<!-- edition:pro -->, 개발은 로컬 컨테이너, 운영은 Neon<!-- /edition -->), shadcn UI(`packages/ui`), Turborepo, pnpm, Biome를 쓴다.
+Better-T-Stack으로 만든 Next.js 앱이다. Next.js App Router(`apps/web`), oRPC(`packages/api`), Better Auth(`packages/auth`), Drizzle과 Postgres(`packages/db`<!-- edition:pro -->. 개발은 로컬 컨테이너, 운영은 Neon<!-- /edition -->), shadcn UI(`packages/ui`), Turborepo, pnpm, Biome를 쓴다.
 
-## Workflow Orchestration
+요청을 이해한 네가 코드를 직접 쓴다. 기계가 볼 수 있는 것은 `pnpm dev-cycle check` 하나로 보고, 판단이 필요한 것만 다른 에이전트의 눈을 빌린다.
 
-### 1. Plan Node Default
-- Enter plan mode for ANY non-trivial task (3+ steps or architectural decisions)
-- If something goes sideways, STOP and re-plan immediately – don't keep pushing
-- Use plan mode for verification steps, not just building
-- Write detailed specs upfront to reduce ambiguity
+1. **읽기**: 요청이 닿는 코드와 문서를 한두 번의 명령으로 모두 읽는다. 용어는 `GLOSSARY.md`, 지금 기능과 계약은 `docs/domain/project.md`, 화면은 `DESIGN.md`와 `docs/briefs/`다. Next API를 쓰면 `apps/web/node_modules/next/dist/docs/`에서 그 문서를 본다. 학습한 판과 다를 수 있다.
+2. **정하기**: 새 흐름이나 계약이 생기면 쓰기 전에 `docs/specs/<날짜>-<이름>.md`에 한 쪽으로 적는다. 할 일과 안 할 일, 입력·반환·오류 코드, 화면의 상태, 실패하거나 겹칠 때, 다시 쓸 코드, 호출과 질의 수. 결과를 바꾸는 모호함은 먼저 묻는다. 작은 수정은 건너뛴다.
+3. **만들기**: DB, 서버, 화면을 이어서 만든다. 정원, 돈, 소유권, 시각처럼 틀리면 안 되는 규칙은 실패하는 테스트부터 쓴다. 사용 시나리오(`e2e/`)는 tester가 쓴다. tester를 부르지 않을 작은 수정인데 버그처럼 눌러 봐야 보이는 상태면, `check`를 돌리기 전에 시나리오 하나를 네가 쓴다(쓰는 법은 `e2e/rig.mjs` 머리말). `check`가 함께 돌린다.
+4. **기계 확인**: `pnpm dev-cycle check --url /바뀐화면`(화면을 바꾸지 않았으면 `--url`은 뺀다). 포맷을 고치고 타입, 린트, 빌드, 테스트를 함께 돌리고, 화면을 찍어 재고, 남겨 둔 사용 시나리오를 다시 돌린다. 개발 서버도 띄운다. 명령의 코드는 읽지 않는다. 끝에 나오는 `다음:` 한 줄을 따른다.
+5. **남의 눈**: `check`가 부르라고 한 에이전트를 한 메시지에서 함께 부른다. 부르라고 하지 않으면 부르지 않는다. 기다리는 동안 앱 코드를 고치지 않는다.
+6. **한 번에 고치기**: 결과가 모두 온 뒤 지적을 코드에서 확인하고 한 번에 고친다. 낮음은 이번에 바뀐 것이고 몇 줄이면 고치고, 전부터 있던 것이나 구조를 바꿔야 하는 것은 보고에 적는다. 다시 `check`를 돌린다. 두 바퀴가 끝이다. 남은 것은 더 고치지 않고 보고에 적는다.
+7. **보고**: 무엇이 바뀌었나, 무엇으로 확인했나, 확인하지 못한 것과 남긴 것, 사용자가 해 볼 순서. 사용자가 확인하면 `pnpm dev-cycle close "<사용자 말 그대로>"`로 닫고, 남긴 것은 `--note "…"`로 함께 적는다. 써 봤거나 결과를 받아들인다는 말만 확인이다. "진행해", "추천대로 해"는 지시다. 확인받지 못한 채 다른 일을 받으면 `close --pending`으로 닫고 시작한다. 커밋, push, 배포는 사용자가 요청할 때만 한다.
 
-### 2. Subagent Strategy
-- 한 작업 단위에는 검증한 수행 흐름 하나만 쓴다. 전문 스킬·수행자 선택과 evidence packet은 `prokit-dev-cycle`의 위임 프로토콜을 따른다.
-- 메인은 오케스트레이터다. 대조표와 런타임을 관리하며 계획, 배정, 감독, 검수, 통합만 하고, 구현과 실행 확인, 공식 스킬로 하는 일은 그 일의 전문 에이전트에 위임한다(아래 "에이전트"). L 라운드의 화면 구현은 Main이 직접 수정할 수 있고 fresh 코드 리뷰를 받는다. 그 밖에 맡길 에이전트가 없으면 직접 하지 않고 `blocked`로 남긴다. 외부 수행자는 commit, push, 배포, DB 적용, 토큰·비밀값 출력을 맡지 않는다.
+돌리지 않은 것을 통과했다고 적지 않는다. 코드를 읽기만 하고 동작을 확인했다고 적지 않는다.
 
-### 3. Self-Improvement Loop
-- After ANY correction from the user: update `tasks/lessons.md` with the pattern
-- Write rules for yourself that prevent the same mistake
-- Ruthlessly iterate on these lessons until mistake rate drops
-- Review lessons at session start for relevant project
+`prokit-dev-cycle` 스킬은 이럴 때 연다: 새 서비스나 큰 일의 기획과 계획, `tasks/plan.md`의 Task 이어 가기, 같은 실패가 세 번 이어지거나 사용자가 같은 것을 다시 고쳐 달라고 할 때, 커밋·배포로 마무리할 때. 작은 일은 이 파일만으로 한다.
 
-### 4. Verification Before Done
-- Never mark a task complete without proving it works
-- Diff behavior between main and your changes when relevant
-- Ask yourself: "Would a staff engineer approve this?"
-- Run tests, check logs, demonstrate correctness
+<!-- edition:pro -->
+## 서버와 DB
+- 사용자 데이터를 읽거나 쓰면 `protectedProcedure`다. 소유자 id는 `context.session.user.id`에서만 가져오고 조건에 넣는다. 입력으로 받은 `userId`는 쓰지 않는다. 영향받은 행이 없으면 `NOT_FOUND`다. 내 데이터 격리는 두 계정 테스트로 확인한다.
+- 입력은 zod로 길이와 범위까지 막는다. 실패는 화면이 가를 수 있는 오류 코드로 나눈다. 출력에 내부 값을 넣지 않는다.
+- 함께 바뀌는 쓰기는 트랜잭션이다. 세고 나서 쓰는 일(정원, 재고)은 행을 잠근 뒤에 센다. 시각은 잠금을 얻은 뒤의 지금으로 본다. 겹치는 경우의 테스트는 한 트랜잭션이 행을 잡은 채 다른 쪽을 불러 실제로 겹치게 한다.
+- 목록은 질의 한 번(조인이나 집계)으로 읽고 상한을 둔다. 필요한 열만 읽는다. 조건과 정렬에 맞는 인덱스를 둔다.
+- 스키마를 고치면 `.dev-cycle.json`의 `commands.dbGenerate`에 `--name <이름>`을 붙여 SQL을 만들고 읽어 본 뒤 `commands.dbMigrate`로 개발 DB에 적용한다. 테스트 DB는 `pnpm dev-cycle check`와 `pnpm dev-cycle test`가 맞춘다. 이미 적용한 마이그레이션은 고치지 않는다. 공유 DB에 `db:push`를 쓰지 않는다. 원격 DB(Neon)에는 배포할 때 적용한다. 아직 적용하지 않았다고 보고에 적는다.
+- 외부 API는 동작 하나에 부르는 횟수와 공급자보다 낮은 상한을 정한다. 429를 받으면 알려 준 시각까지 부르지 않고, 같은 요청은 하나로 합친다.
+<!-- /edition -->
 
-### 5. Demand Elegance (Balanced)
-- For non-trivial changes: pause and ask "is there a more elegant way?"
-- If a fix feels hacky: "Knowing everything I know now, implement the elegant solution"
-- Skip this for simple, obvious fixes – don't over-engineer
-- Challenge your own work before presenting it
+## 화면
+- Server Component가 기본이고 `"use client"`는 필요한 가장 작은 부품에만 붙인다.<!-- edition:pro --> 보호 페이지는 서버에서 세션을 보고 `redirect("/login")`한다. 로그인 여부는 화면이 떠 있는 동안에도 바뀐다(만료, 다른 탭).<!-- /edition -->
+- 조회는 `useQuery(orpc.….queryOptions())`, 변경은 `useMutation` 뒤에 바뀐 키만 무효화한다. 같은 데이터는 한 번만 부른다. 폴링은 간격과 멈추는 조건(숨은 탭, 첫 조회 실패)을 정한다. <!-- edition:pro -->
+- 상태를 모두 만든다: 불러오는 중, 비었음, 오류와 다시 하기, 로그인 필요, 보내는 중.
+- `packages/ui`의 부품과 토큰만 쓴다. 같은 모양이 세 번 나오면 부품으로 뽑고, 그 전에는 뽑지 않는다.
+- 320px에서 넘치지 않게 줄어들 칸에 `min-w-0`, 긴 글에 `wrap-break-word`, 한글 제목에 `break-keep`을 둔다. 누르는 것은 44px이다.
+- 누른 결과는 `aria-live="polite"`로 알린다. 누른 결과로 버튼이 바뀌거나 사라져도 키보드 위치를 잃지 않는다. 결과 글은 그 뒤 바뀐 상태와 어긋나지 않게 지운다. 한 실패가 두 길로 오면 한 번만 알린다.
+- 눌리지 않는 것을 버튼처럼 꾸미지 않는다. 화면에 있는 링크와 버튼은 모두 동작한다.
 
-### 6. Autonomous Bug Fixing
-- When given a bug report: just fix it. Don't ask for hand-holding
-- Point at logs, errors, failing tests – then resolve them
-- Zero context switching required from the user
-- Go fix failing CI tests without being told how
-
-## Task Management
-
-`tasks/todo.md`의 계획과 진행은 dev-cycle 라운드 바깥에 적고, 라운드의 증거·검증·사용자 확인은 `prokit-dev-cycle`이 관리한다. 두뇌의 계획 도구가 `tasks/plan.md`나 `tasks/todo.md`에 쓰려 하면(agent-skills `/plan`의 기본값) 계획은 `docs/plans/`에 쓴다.
-
-## Core Principles
-
-- **Simplicity First**: Make every change as simple as possible. Impact minimal code.
-- **No Laziness**: Find root causes. No temporary fixes. Senior developer standards.
-- **Minimal Impact**: Changes should only touch what's necessary. Avoid introducing bugs.
-
-## 먼저 읽을 문서
-- `GLOSSARY.md`: 도메인 용어 정본. 코드, 문서, 대화에서 이 용어를 쓴다.
-- `docs/domain/project.md`: 서비스의 현재 모습. 권한, 주요 흐름, 기능, 화면과 URL, API, 데이터 모델. 표의 `용어` 칸이 `GLOSSARY.md` 용어와 코드 이름을 잇는다. 갱신은 해당 절을 고치는 것이고 날짜별 기록을 덧붙이지 않는다.
-- `docs/adr/`: 되돌리기 어려운 결정과 그 이유
-- `apps/web/AGENTS.md`: Next.js가 생성하는 버전별 규칙
-- `tasks/plan.md`(있으면): 진행 계획의 Task 표. 기존 프로젝트를 들였으면 `docs/prokit/`(도입 기록, 정밀 분석)도 읽는다 <!-- edition:pro -->
-
-## 작업 원칙
-1. 가정은 드러내고, 결과를 바꾸는 모호함은 구현 전에 묻는다.
-2. 요구한 동작에 필요한 가장 단순한 구현을 고른다.
-3. 변경 범위를 좁게 유지하고 관계없는 코드를 고치지 않는다.
-4. 완료는 검증 가능한 동작으로 말한다. 실행하지 않은 검사를 통과라고 하지 않는다.
-
-## 코드 변경 절차
-코드나 설정을 바꾸는 작업은 `prokit-dev-cycle` 스킬(`.agents/skills/prokit-dev-cycle/SKILL.md`)로 시작한다. 먼저 `pnpm dev-cycle status`로 열린 라운드와 진행 계획을 본다. `pnpm dev-cycle case`로 판정하고, `pnpm dev-cycle table <케이스> --write --title "<요약>"`로 대조표를 열고(케이스는 요청 기준으로 고른다. 아직 diff가 없으면 `case`는 A로 나온다), 행을 실행한 뒤 `pnpm dev-cycle audit`과 `close`로 닫는다. 표 끝의 `[confirm]` 행은 사용자가 결과를 확인해야 채운다(N/A·blocked 같은 건너뛰기 불가). 닫은 뒤의 커밋·push, 릴리스, 배포는 `prokit-dev-cycle`의 "5. 종료"를 따른다. 절차 정본은 `docs/dev-workflow.md`다. 위임은 `references/delegation.md`의 provider 검증과 packet 계약을 따른다.<!-- edition:pro --> 정밀 분석과 진행 계획(`docs/plans/`, `tasks/plan.md`)은 문서만 바꿔도 진행 계획 라운드(`--plan`)로 세우고, 그 Task는 `--task <Task>`로 연다(`prokit-dev-cycle` 6절). 기존 프로젝트는 진행 계획을 확정하기 전에는 `--task` 없는 라운드도 열리지 않는다(사용자가 계획 전에 하라고 한 급한 버그 수정, 템플릿 갱신 반영, 스킬 구성 변경만 `--no-task`로 연다).<!-- /edition -->
-
-## 계층별 스킬
-| 작업 | 스킬 |
+## 필요할 때 여는 스킬
+| 일 | 스킬 |
 |---|---|
-| 라우팅, RSC 경계, 데이터 패칭, 캐시, 성능 | `prokit-web` | <!-- edition:pro -->
-| 화면 모양, UX, 디자인 스타일과 `DESIGN.md`, 디자인 리뷰 (고른 UI 스킬: impeccable, hallmark. 없으면 기본 AI가 frontend-design과 게슈탈트 지침으로) | `prokit-ui` |
-| oRPC 프로시저, Better Auth, 권한과 소유권 | `prokit-api` | <!-- edition:pro -->
-| Drizzle 스키마, 마이그레이션, 로컬 DB, Neon | `prokit-db` | <!-- edition:pro -->
-| 검사 선택, 증거 기록, 런타임 확인 | `prokit-verify` |
-| Vercel 배포(develop, production), production 릴리스(버전, 노트, GitHub Release), 배포 환경변수, 되돌리기 | `prokit-deploy` | <!-- edition:pro -->
+| 새 화면, 리디자인, 디자인 방향, 화면만 만드는 프로젝트 | `prokit-ui` |
+| 라우팅, 캐시, 렌더링 성능 | `prokit-web` | <!-- edition:pro -->
+| 인증 설정, 권한, 프로시저 틀, 테스트 도입 | `prokit-api` | <!-- edition:pro -->
+| 로컬·원격 DB, 마이그레이션 흐름, 느린 질의 | `prokit-db` | <!-- edition:pro -->
+| 배포, 릴리스, 환경 변수, 되돌리기 | `prokit-deploy` | <!-- edition:pro -->
+| 완성 프리셋 팩으로 시작하기 | `prokit-pack-use` |
+| 두뇌·UI 스킬·선택 스킬 바꾸기, 외부 스킬 갱신 | `prokit-skills-manage`, `prokit-skills-update` |
 
-전역이나 이 프로젝트에 같은 분야 스킬(예: `nextjs`, `supabase`, 배포의 `deploy-to-vercel`)이 있어도 이 프로젝트에서는 위 `prokit-*`를 먼저 따른다. `prokit-*`의 "공식 스킬 연결" 표에서 맡는 에이전트가 정해진 공식 스킬은 메인이 읽지 않는다. 그 상황이 오면 위임 지시에 스킬 이름과 경로를 넣어 맡는 에이전트가 읽고 따르게 하고, 메인은 보고와 스킬 기록으로 검수한다(배치 정본은 `skills.manifest.json`의 `performers`, 바꾸는 일은 `prokit-skills-assign`). 메인이 읽는 공식 스킬(고른 UI 스킬 `impeccable`·`hallmark` 등)이든 에이전트가 읽는 공식 스킬이든 이 프로젝트에 설치된 판(`.agents/skills/<이름>/SKILL.md`)을 읽는다. 읽은 스킬은 그 행의 증거에 적는다. 설계, 계획, 디버깅, 리뷰, QA에 쓸 프로세스 스킬은 `prokit-dev-cycle`의 라우팅 표를 따른다.
+공식 스킬(`.agents/skills/<이름>/SKILL.md`)은 위 스킬이 가리키는 때에 이 프로젝트에 설치된 판을 읽는다. 이 파일과 부딪히면 이 파일이 우선한다. 고른 두뇌, 과설계 방지 스킬, UI 스킬은 `.dev-cycle.json`에 있다. 전역에 다른 스킬이나 훅이 보여도 고른 것만 쓴다.
 
-선택 스킬 묶음(`skills.manifest.json`의 `optional`)은 기본으로 설치하지 않는다. 요청이 아래 분야인데 스킬이 없으면(`pnpm skills:check`가 묶음별 상태를 보여 준다) 사용자에게 `pnpm skills:setup --optional <묶음>` 설치를 제안한다. 설치해도 위 `prokit-*`를 먼저 따른다.
+## 지킬 것
+- 비밀값과 서버 전용 모듈을 클라이언트로 보내지 않는다. 값은 `apps/web/.env`, 선언은 `apps/web/.env.schema`에 둔다. 배포 환경의 값은 Vercel에만 둔다. 출력, 기록, 커밋에 남기지 않는다.
+- 커밋할 때 git 훅이 비밀값과 확인하지 않은 코드를 막는다. 막히면 `--no-verify`로 넘기지 않고 고친다.
+- 운영 DB, 실사용자 데이터, 배포, 릴리스는 사용자가 요청할 때만 다루고 다른 에이전트에 맡기지 않는다. <!-- edition:pro -->
+- 프로세스를 이름이나 포트로 골라 끄지 않는다. 다른 프로젝트의 서버까지 꺼진다.
 
-| 묶음 | 분야 | 스킬 | 관련 prokit 스킬 |
-|---|---|---|---|
-| `ops` | 배포한 서비스의 비용·성능 점검 | `vercel-optimize` | `prokit-deploy` | <!-- edition:pro -->
-| `ops` | Neon의 오래 도는 함수, 파일 저장, LLM 호출. 새 서비스 의존이라 도입 전에 묻고 `docs/adr/`에 남긴다 | `neon-functions`, `neon-object-storage`, `neon-ai-gateway` | `prokit-db` | <!-- edition:pro -->
-| `motion` | 화면 전환, 공유 요소 애니메이션 | `vercel-react-view-transitions` | `prokit-ui` |
-| `ui-sdk` | `packages/ui`에 없는 상호작용(트리, 토큰 입력, 멘션 메뉴, 재정렬·칸 이동 드래그, 날짜·시간·색 입력)과 에이전트가 화면을 조작하게 하는 일(WebMCP). 베타라 shadcn에 있는 부품은 그대로 쓰고, 패키지 의존성은 처음 쓰는 라운드의 설계 행에서 정한다 | `ui-sdk` | `prokit-ui` |
-| `mobile` | React Native·Expo 모바일 앱. 이 프로젝트는 웹 앱만 있으므로 앱을 더하는 결정은 먼저 묻고 `docs/adr/`에 남긴다 | `vercel-react-native-skills` | `prokit-dev-cycle` |
-| `i-have-adhd` | 행동 중심 짧은 응답(다음 행동 먼저, 번호 단계, 다음 할 일 하나). 사용자가 `/i-have-adhd`로 켤 때만 쓰고 대화 응답에만 적용한다 | `i-have-adhd` | `prokit-dev-cycle` |
-| `taste`, `landing`, `tastemaker`, `web-design-engineer`, `awwwards`, `animation`, `visual-critique`, `ui-design` | 화면 디자인 보조(taste-skill 방향과 브라우저 검사, 랜딩 전환, 레퍼런스 스타일 고정, 스타일 레시피와 채점, 쇼케이스 모션, 애니메이션, 7개 차원 화면 비평, 게슈탈트·간격·타입 체계). 주 UI 스킬 흐름에 더하고 대신하지 않는다. 한 화면에 방향 보조는 하나만 쓴다. 아래 스킬이 스스로 불려도 쓰기 전에 `prokit-ui`의 "화면 디자인 보조"와 그 묶음의 guide(`prokit-ui/references/addon-<묶음>.md`)를 읽는다. 추천 조합은 `references/brains/README.md` | `design-taste-frontend`, `landing-page-design`, `tastemaker`, `web-design-engineer`, `build-awwwards-quality-sites`, `emil-design-eng`, `animate`, `improve-animations`, `apple-design`, `animation-vocabulary`, `critique-*` 7개, `law-of-*` 등 19개 | `prokit-ui` |
-
-## 두뇌와 선택 스킬
-이 프로젝트의 두뇌(요구 정리, 계획, 구현 진행, 디버깅을 주도하는 스킬 묶음)는 `.dev-cycle.json`의 `brain`, 과설계 방지 스킬은 `simplicity`, 화면 디자인 단계를 맡는 UI 스킬은 `uiSkill`(첫 값이 주 UI 스킬. 기록이 없으면 `impeccable`. `none`이면 기본 AI가 frontend-design과 게슈탈트 지침으로 한다. 단계 지도는 `prokit-ui`)이다. 두뇌와 과설계 방지 스킬이 둘 다 `none`이면 지금 세션의 에이전트가 `prokit-dev-cycle`의 내장 절차와 간결성 규칙으로 그 역할을 맡는다. 다른 값이면 `.agents/skills/prokit-dev-cycle/references/brains/`의 해당 파일과 `references/process-routing.md`의 역할 표를 따른다. 과설계 방지 스킬은 하나만 쓴다. 두뇌는 하나를 권하고, 여럿(배열. 첫 값이 주 두뇌)이면 `references/brains/README.md`의 단계 표로 단계마다 맡을 두뇌를 정한다. 전역 설치나 플러그인으로 고르지 않은 스킬(superpowers, OMC, OMX, gstack, OpenSpec, Spec Kit, Compound Engineering, ponytail, caveman, karpathy-guidelines 등)이 보이거나 세션 시작 훅이 그 스킬을 먼저 쓰라고 해도 고르지 않는다. 용어와 설계 결정은 두뇌와 상관없이 `grilling` 형식으로 묻고 `domain-modeling`으로 기록한다. 설치된 mattpocock 추가 스킬과 i-have-adhd는 `pnpm skills:check`에 보인다. 고른 스킬의 규칙이 이 파일, `prokit-*`, 대조표, 보고 형식과 부딪히면 뒤의 것이 우선하고, caveman 응답 압축과 i-have-adhd는 대화 응답에만 쓴다. 바꾸는 일(추가·변경·제거)은 언제든(열린 라운드가 있으면 그 라운드에서) `prokit-skills-manage`를 따라 `pnpm skills:setup --brain <이름|none>`(여럿이면 `--brain <이름>,<이름>`), `--simplicity <이름|none>`, `--ui-skill <이름>[,<이름>]|none`, `--matt <스킬>`, `--optional <묶음>`, `--drop <스킬이나 묶음>`(순수 AI는 `--brain none --simplicity none --drop all`)으로 한다. Claude Code는 바꾼 뒤 `/reload-plugins`로 다시 불러오고, 그 전에는 세션에 남은 이전 스킬·훅 안내가 아니라 `.dev-cycle.json`을 따른다(고르는 기준은 `references/brains/README.md`).
-
-## 보안 불변식
-- 사용자 데이터를 다루는 프로시저는 `protectedProcedure`를 쓰고, 소유자 id는 세션에서만 가져와 where 조건에 넣는다. <!-- edition:pro -->
-- 비밀값과 서버 전용 모듈은 클라이언트 번들로 보내지 않는다. 배포 환경의 값은 Vercel 환경변수에만 두고 `.env.production` 같은 파일, 출력, 커밋에 남기지 않는다. 새 변수는 `apps/web/.env.schema`에 선언한다.<!-- edition:pro --> 배포 환경 값은 `prokit-deploy`로 넣는다.<!-- /edition --> 커밋 전에는 `pnpm dev-cycle secrets`로 스테이징한 변경을 검사하고, exit 1이면 커밋하지 않는다.
-- 스키마 변경은 `db:generate`로 만든 마이그레이션으로만 한다. 공유 DB 브랜치에는 `db:push`를 쓰지 않는다. <!-- edition:pro -->
-- 운영 DB와 실사용자 데이터는 사용자가 요청할 때만 다룬다(라운드 끝 배포에서 적용할 마이그레이션 목록을 보고 동의할 때 포함). <!-- edition:pro -->
-- 커밋, push, 릴리스, 배포는 사용자가 요청할 때와 라운드 끝(`prokit-dev-cycle` 5절: 사용자 확인 → audit·close → 커밋·push<!-- edition:pro --> → 사용자가 고르면 릴리스와 production 배포. 운영 중인 기존 프로젝트는 커밋까지<!-- /edition -->)에만 한다.<!-- edition:pro --> production은 릴리스(`pnpm release`: 버전 태그, `release/` 노트, GitHub Release)한 커밋만 배포한다(`prokit-deploy`).<!-- /edition -->
-
-## 에이전트
-- `prokit-analyzer`: 읽기 전용 정밀 분석. 기존 프로젝트를 들일 때와 진행 계획을 세우기 전에 쓴다. <!-- edition:pro -->
-- 전문 수행 에이전트: 코디네이터(메인)가 위임 지시로 지정한 파일과 확인만 하고, 맡은 공식 스킬(정의의 "맡는 공식 스킬" 표)을 반드시 읽고 따른 뒤 읽은 스킬과 적용한 규칙을 보고한다. 화면 `prokit-ui-builder`<!-- edition:pro -->, 서버·API `prokit-api-builder`, DB `prokit-db-builder`(마이그레이션 적용은 메인)<!-- /edition -->, 실행 확인 `prokit-runtime-checker`(코드를 고치지 않는다), 하네스와 계층 밖 파일 `prokit-implementer`(공통 규칙의 정본)다.
-- `prokit-reviewer`: 읽기 전용 통합 리뷰. focus는 plan, code, ui, security, db이고 실제 계약·evidence hash·통합 수용 여부를 JSON으로 응답한다. `specialist-reviewer`는 provider에 내장 리뷰가 없을 때만 전문 산출물을 읽기 전용으로 검토한다. 일반 코드 리뷰를 반복하지 않는다.
-- 리뷰는 구현한 쪽이 아니라 `prokit-reviewer`가 한다. Codex는 `spawn_agent`의 `agent_type`으로 부른다. <!-- edition:pro -->`prokit-analyzer`·<!-- /edition -->`prokit-reviewer`·`specialist-reviewer`는 `fork_turns: "none"`으로 띄워 메인 대화를 넘기지 않고(독립 분석·리뷰), 필요한 입력(초점, 기준 SHA, 파일 목록, evidence packet hash)은 메시지에 모두 넣는다. 고른 두뇌 파일(`references/brains/<이름>.md`)의 "에이전트" 절에 있는 에이전트는 읽기 전용 보완 검토로만 쓴다. 쓰는 쪽이 아니고 최종 게이트는 `prokit-reviewer`다.
-- 배포, 릴리스, 운영 DB 적용은 서브에이전트에 맡기지 않는다. 라운드 끝 마무리 선택, 릴리스 발행 동의, 운영 DB 적용 동의처럼 중간에 사용자 확인이 필요하다.
-- 스킬이나 플러그인이 없다고 나오면 `pnpm skills:check`로 확인해 보고한다. 설치(`pnpm skills:setup`, 네트워크와 설정 파일 변경)는 사용자가 요청할 때 한다. 목록 정본은 `skills.manifest.json`이다. 외부 스킬의 새 버전 확인과 업데이트(`pnpm skills:update`)는 `prokit-skills-update`, 공식 스킬을 맡는 에이전트의 배치(더하기·바꾸기·빼기)는 `prokit-skills-assign`을 따른다. 진행 중인 라운드가 없으면 `pnpm dev-cycle status`가 하루 한 번 확인한다.
+## 문서
+새 낱말은 `GLOSSARY.md`, 기능·화면·API·테이블이 바뀌면 `docs/domain/project.md`의 그 표, 화면의 상태가 바뀌면 `docs/briefs/`의 그 쪽을 같은 작업에서 고친다. 되돌리기 어려운 결정은 `docs/adr/`에 남긴다.
 <!-- prokit-template:end -->

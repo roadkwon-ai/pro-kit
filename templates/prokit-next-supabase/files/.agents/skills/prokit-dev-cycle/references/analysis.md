@@ -26,16 +26,16 @@
 - 첫 Task 후보: 데이터 모델, 인증, 화면 순서
 
 ### operating
-- 프로킷 규칙과의 차이: dev-cycle 경로 규칙 후보(화면·API·DB·인증 경로), 테스트 러너, 린트·포맷 도구, 커밋·브랜치·배포 방식
+- 프로킷 규칙과의 차이: 화면·API·DB·인증 경로, 테스트 러너, 린트·포맷 도구, 커밋·브랜치·배포 방식
 - 위험 순위: 테스트 없는 핵심 흐름, 운영 데이터에 닿는 코드, 배포 자동화
-- 첫 H Task 후보: `.dev-cycle.json`의 `rules`(위에서 처음 맞는 규칙을 쓴다)·`authPaths`, `docs/dev-workflow.md`의 행, 계층 규칙을 이 프로젝트에 맞추기. 기본 브랜치 push가 배포를 부르는지(CI, Vercel Git 연결)<!-- edition:pro -->와 배포를 `prokit-deploy`에 맞출지<!-- /edition -->도 적는다. 맞추기 전까지 라운드 끝은 커밋까지만 한다(`prokit-dev-cycle` 5절). `pnpm dev-cycle secrets`는 루트·`apps/web`·`packages/db`의 로컬 `.env` 값만 대조하므로, 다른 폴더에 `.env`가 있으면 패턴 검사만 받는다고 위험에 적는다
+- 먼저 맞출 것: `.dev-cycle.json`의 `areas`(화면·API·DB·인증 경로)와 `commands`에 넣을 값. 기본 브랜치 push가 배포를 부르는지(CI, Vercel Git 연결)와 배포를 `prokit-deploy`에 맞출지도 적는다. 맞추기 전까지는 커밋까지만 한다. `pnpm dev-cycle secrets`는 루트·`apps/web`·`packages/db`의 로컬 `.env` 값만 대조하므로, 다른 폴더에 `.env`가 있으면 위험에 적는다
 - Better-T-Stack 구조로 옮길지는 제안만 한다. 운영 중인 구조를 바꾸는 Task는 이득과 위험을 함께 적는다
 
 ### migration
 - 기능 대응표: 기존 기능·라우트·API → Next.js의 화면·라우트·API(새 프로젝트의 `apps/web`, `packages/api`)
 - 데이터 대응표: 기존 스키마 → Drizzle 스키마, 데이터 이전 방법과 검증 방법
 - 전환 순서 후보: 의존이 적고 위험이 낮은 것부터. 인증과 데이터는 이른 Task로
-- 병행 운영 방식: 기존 서비스를 켜 둔 채 기능 단위로 옮기는 방법(예: Next.js `rewrites`의 fallback으로 아직 옮기지 않은 경로를 기존 서비스로 보냄), 전환 시점과 되돌리기 방법. 병행 운영에 쓰는 설정 파일(`apps/web/next.config.ts` 등)은 H(빌드·배포 설정)로 판정되어 빌드 행이 붙는다. 기존 서비스가 운영 중인지, 실데이터가 있는지는 코드로 확인되지 않으면 추정으로 두고 "먼저 확인할 질문"에 넣는다. 병행 운영 판단은 그 답을 조건으로 적는다
+- 병행 운영 방식: 기존 서비스를 켜 둔 채 기능 단위로 옮기는 방법(예: Next.js `rewrites`의 fallback으로 아직 옮기지 않은 경로를 기존 서비스로 보냄), 전환 시점과 되돌리기 방법. 기존 서비스가 운영 중인지, 실데이터가 있는지는 코드로 확인되지 않으면 추정으로 두고 "먼저 확인할 질문"에 넣는다. 병행 운영 판단은 그 답을 조건으로 적는다
 - 기존 코드(`legacy.path`)는 읽기만 한다
 
 ## 보고서 틀

@@ -20,7 +20,7 @@
 
 자원 측정은 캐시, Next 출력, Node 의존성, Python 가상 환경, 관리한 임시 폴더를 구분한다. 하드링크와 심볼릭 링크는 중복 합산하지 않고, COW 공유 여부는 확인하지 못했음을 따로 표시한다. 현재 작업에 연결한 프로젝트·워크트리·소유한 관리 임시 폴더만 측정하며 각 관리 루트의 경계를 넘지 않는다.
 
-정책 값은 캐시 경고·제한 <!-- v:policy.resource.cacheWarn -->20GiB<!-- /v -->·<!-- v:policy.resource.cacheBlock -->40GiB<!-- /v -->, 영구 활성 환경별 정보 경고 <!-- v:policy.resource.environmentWarn -->10GiB<!-- /v -->, 합계 경고·새 무거운 작업 차단 <!-- v:policy.resource.totalWarn -->40GiB<!-- /v -->·<!-- v:policy.resource.totalBlock -->80GiB<!-- /v -->, 파일 시스템 여유 공간 경고·차단 <!-- v:policy.resource.freeWarn -->20GiB<!-- /v -->·<!-- v:policy.resource.freeBlock -->10GiB<!-- /v -->다. 빠른 점검은 <!-- v:policy.resource.fastTimeout -->30초<!-- /v -->마다, 전체 inventory 점검은 <!-- v:policy.resource.fullTimeout -->5분<!-- /v -->마다 한다. 각 점검이 부르는 별도 bounded worker의 측정 예산은 각각 <!-- v:policy.resource.fastWorkerTimeout -->10초<!-- /v -->와 <!-- v:policy.resource.fullWorkerTimeout -->30초<!-- /v -->다. 이 값은 과거 측정값이 아니라 현재 작업에 적용하는 정책이다.
+정책 값은 캐시 경고·제한 20GiB·40GiB, 영구 활성 환경별 정보 경고 10GiB, 합계 경고·새 무거운 작업 차단 40GiB·80GiB, 파일 시스템 여유 공간 경고·차단 20GiB·10GiB다. 빠른 점검은 30초마다, 전체 inventory 점검은 5분마다 한다. 각 점검이 부르는 별도 bounded worker의 측정 예산은 각각 10초와 30초다. 이 값은 과거 측정값이 아니라 현재 작업에 적용하는 정책이다.
 
 정리는 기본으로 계획만 보여 준다. 실제로 만든 임시 폴더는 생성 핸들, 루트 inode, 실행 수명 종료, 자식 프로세스 종료, 산출물 전달을 모두 증명한 경우에만 지운다. 활성 개발 서버의 Next 출력과 영구 환경은 지우지 않고, 전역 정리 명령도 호출하지 않는다. 정상 환경은 같은 위치에서 다시 쓴다.
 

@@ -22,7 +22,7 @@ flowchart LR
 |---|---|
 | 컴퓨터 | macOS, 또는 WSL2를 켠 Windows. Windows라면 [Windows 준비](../reference/windows.md)를 먼저 하고 오세요 |
 | 에이전트 요금제 | 쓰려는 에이전트의 유료 요금제. Claude Code는 Claude, Codex는 ChatGPT 요금제예요. 요금제 이름은 [에이전트별 차이](../reference/claude-code-and-codex.md)에 있어요 |
-| 만들 서비스 설명(PRD) | 누가 쓰고 무엇을 할 수 있는 서비스인지 한두 문장이에요. 프로킷은 이 설명으로 스킬 구성을 추천하고 개발 환경을 만들어서, 끝내 없으면 프로젝트를 만들지 않아요. 프리셋 쪽의 프롬프트에는 PRD(프리셋 팩이나 컨셉 설명)가 이미 들어 있어요. <!-- edition:pro -->이미 진행하던 프로젝트에 들일 때는 PRD가 없어도 돼요. <!-- /edition -->[PRD 먼저 정하기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/start/prd.md)<!-- edition:pro -->, [기존 프로젝트에 도입하기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/start/adopt.md)<!-- /edition --> |
+| (선택) 만들 서비스 설명(PRD) | 누가 쓰고 무엇을 할 수 있는 서비스인지 한두 문장이면 돼요. 있으면 에이전트가 스킬 구성을 더 잘 추천하고, 없으면 프로젝트를 만든 뒤 물어 가며 함께 써요. 프리셋 쪽의 프롬프트에는 이미 들어 있어요. [PRD 정하기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/start/prd.md) |
 | (선택) 이미지 그리기 준비 | Claude Code로 화면 시안과 사진을 AI로 그릴 때만 필요해요. ChatGPT 유료 요금제(Codex CLI로 그려요)나 유료 OpenAI API 키 중 하나이고, 튜토리얼의 첫 프롬프트를 보내기 전에 해요. <!-- v:agents.imageTools -->Codex, Antigravity, Grok Build<!-- /v -->는 준비 없이 그려요. 없어도 튜토리얼을 끝까지 할 수 있어요. [이미지 그리기](../reference/costs-and-keys.md#이미지-그리기) |
 
 ## 2. 터미널 열기
@@ -118,7 +118,7 @@ claude --dangerously-skip-permissions   # Codex는 codex --yolo
 이제 준비가 끝났어요. 고른 튜토리얼의 첫 프롬프트를 붙여 넣으세요. 예: [컨셉으로 화면 만들기의 첫 프롬프트](../samples/README.md#2-프롬프트-하나로-프로젝트-시작하기)
 
 > [!TIP]
-> 작업 폴더는 **새 프로젝트를 만들 때** 에이전트를 여는 곳이에요. 만든 프로젝트를 고치거나 이어서 개발할 때는 그 프로젝트 폴더(예: `~/projects/living`)에서 에이전트를 여세요. 프로젝트의 규칙, 스킬, 전문 에이전트는 그 폴더에서 열어야 켜져요.
+> 작업 폴더는 **새 프로젝트를 만들 때** 에이전트를 여는 곳이에요. 만든 프로젝트를 고치거나 이어서 개발할 때는 그 프로젝트 폴더(예: `~/projects/living`)에서 에이전트를 여세요. 프로젝트의 규칙, 스킬, 검토 에이전트는 그 폴더에서 열어야 켜져요.
 
 ## 직접 준비하기 (선택)
 

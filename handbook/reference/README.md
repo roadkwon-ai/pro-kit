@@ -8,7 +8,7 @@
 | [명령 모음](commands.md) | 설치된 프로젝트와 pro-kit 저장소에서 쓰는 명령 |
 | [설치된 프로젝트의 폴더 구조](project-structure.md) | 설치한 뒤 프로젝트에 생기는 폴더와 파일 |
 | [고쳐도 되는 파일](what-to-edit.md) | 직접 고쳐도 되는 파일, 에이전트에게 시킬 파일, 건드리지 않을 파일 |
-| [`.dev-cycle.json` 설정 읽기](dev-cycle-config.md) | 케이스 판정 경로, 검사 명령, 점수 기준 등 설정의 뜻 |
+| [`.dev-cycle.json` 설정 읽기](dev-cycle-config.md) | 고른 스킬, 확인에 쓰는 명령, 확인 더하기 등 설정의 뜻 |
 | [검증 결과](verification.md) | 템플릿과 프리셋을 무엇으로 검증했는지 |
 | [자주 묻는 질문](faq.md) | 자주 묻는 질문과 답 |
 

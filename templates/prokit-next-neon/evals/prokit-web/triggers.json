@@ -18,5 +18,5 @@
   {"query": "회원가입 폼 안내 문구를 더 친절하게 바꿔줘", "should_trigger": false},
   {"query": "로그인 세션 쿠키 SameSite 설정 확인해줘", "should_trigger": false},
   {"query": "이걸로 React Native 앱도 만들 수 있어?", "should_trigger": false},
-  {"query": "대조표 audit 돌려서 빈 칸 알려줘", "should_trigger": false}
+  {"query": "지금까지 한 일 확인했어. 닫아줘", "should_trigger": false}
 ]

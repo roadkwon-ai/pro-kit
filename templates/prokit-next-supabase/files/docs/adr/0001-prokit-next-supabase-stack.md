@@ -8,7 +8,7 @@
 - RLS 없이 Data API만 끄기: 대시보드 설정 하나에 보안이 걸리고, 설정이 다시 켜지면 Better Auth 테이블(세션, 계정)이 그대로 노출된다.
 
 ## Consequences
-- 새 프로시저마다 소유권 검사를 빠뜨릴 위험이 있다. dev-cycle D 케이스의 격리 테스트와 `prokit-reviewer(security)`로 막는다.
+- 새 프로시저마다 소유권 검사를 빠뜨릴 위험이 있다. 두 계정 격리 테스트와 `prokit-reviewer`로 막는다.
 - 새 테이블마다 RLS를 켜야 한다. Drizzle 테이블은 `pgTable.withRLS`, Better Auth가 생성한 테이블은 커스텀 마이그레이션으로 켜고, dev-cycle E 케이스의 `supabase db advisors` 행과 `prokit-reviewer(db)`로 확인한다.
 - `supabase db reset`은 `supabase/migrations`만 다시 적용하므로 Drizzle 스키마가 지워진다. 쓴 뒤에는 `db:migrate`를 다시 실행한다.
 - 로컬 스택과 원격 Supabase의 차이(풀러, 역할 권한, Data API 설정)는 로컬에서 드러나지 않는다. 병합 전 스테이징 적용으로 확인하고, 서버리스 배포에서는 transaction pooler(6543) 주소를 쓴다.

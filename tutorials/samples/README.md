@@ -2,7 +2,7 @@
 
 만들고 싶은 서비스를 한두 문장으로 말하면, 에이전트가 디자인을 추천하고 필요한 페이지를 모두 예시 데이터로 만들어 줘요. 결과는 로그인이나 저장 같은 기능 없이 **화면만** 있는 HTML 파일이에요.
 
-**코드를 몰라도 프롬프트 하나로 시작하면 돼요.** pro-kit이 설치한 규칙과 스킬, 전문 에이전트가 개발자와 디자이너가 밟는 절차를 단계마다 나눠 맡아요. 그래서 짧은 프롬프트로도 에이전트의 실력을 끝까지 끌어내 전문가 수준의 화면을 얻을 수 있어요.
+**코드를 몰라도 프롬프트 하나로 시작하면 돼요.** 짧은 프롬프트를 보내면 에이전트가 모르는 것을 묻고, 답을 모아 화면을 만들어요. 만든 화면은 pro-kit의 검사와 다른 에이전트의 검토를 거쳐요.
 
 > [!NOTE]
 > 에이전트(<!-- v:agents.list -->Claude Code, Codex, Antigravity, Grok Build<!-- /v --> 중 하나)를 설치하고 로그인만 해 두세요([시작하기](../start/README.md)). pro-kit 받기와 필요한 프로그램 설치는 프롬프트를 받은 에이전트가 해요.<!-- edition:pro --> 화면만 만들 때는 Docker가 없어도 돼요.<!-- /edition -->
@@ -63,7 +63,7 @@
 공개 프리셋 쪽마다 프롬프트 세 가지를 모았어요. 팩으로 만들어 보기, 팩을 바탕으로 이름·색·페이지·주제를 바꿔 나만의 서비스 만들기, 팩 없이 그 컨셉으로 처음부터 만들기예요. 실제로 거친 과정<!-- edition:pro -->과 실제 서비스로 만들 때 필요한 것<!-- /edition -->도 함께 있어요.
 
 - <!-- v:presets.screen.count -->14<!-- /v -->개 모두 기획 문서를 미리 쓰고 결과를 보며 여러 번 다시 요청해서 만들었어요.
-- 평가 기록이 있는 프리셋 쪽의 디자인 리뷰 점수는 화면이 쓰기 편한지 10가지 기준으로 매긴 40점 만점 점수예요([처음 보는 용어](../reference/glossary.md)).
+- 프리셋 쪽의 만든 기록과 디자인 리뷰 점수는 프로킷 1판(하네스를 새로 쓰기 전 판)으로 만들 때의 것이에요. 점수는 화면이 쓰기 편한지 10가지 기준으로 매긴 40점 만점 점수예요([처음 보는 용어](../reference/glossary.md)).
 
 ### 라이트·다크와 두 언어
 
@@ -84,7 +84,7 @@
 
 **프롬프트 하나면 돼요.** 설치 명령을 찾아 치거나 설정 파일을 만질 일이 없어요. 에이전트가 pro-kit을 받아 프로젝트를 만들고, 화면을 모두 만든 뒤 HTML로 내보내기까지 이어서 해요. 중간에 몇 번 멈춰서 물어보는데, 잘 모르겠으면 `추천대로 해줘`라고 답하면 돼요.
 
-**기획 → 디자인 추천 → 화면 설계 → 시안 → 구현 → 검사 → 디자인 리뷰 → HTML 내보내기**
+**질문에 답하기 → 디자인 고르기 → 화면 설계 → 만들기 → 검사 → 내 확인 → HTML 내보내기**
 
 프리셋을 골랐다면 2단계에서 아래 프롬프트 대신 프리셋 쪽의 프롬프트를 보내세요. 나머지는 같아요.
 
@@ -120,7 +120,7 @@ claude --dangerously-skip-permissions   # Codex는 codex --yolo
 
 ### 2. 프롬프트 하나로 프로젝트 시작하기
 
-이 프롬프트로 **바로** 프로젝트를 시작할 수 있어요. 작업 폴더 `~/projects`에서 연 에이전트에 붙여 넣어 보세요. pro-kit 설치부터 기획, 디자인, 모든 화면, HTML 내보내기까지 에이전트가 이어서 해요. 바꿀 곳은 `[ ]` 안 두 군데예요. 첫째는 프로젝트 폴더 이름(영어 소문자와 `-`), 둘째는 누가 쓰고 무엇을 하는 서비스인지예요. 이 둘째 칸이 PRD(만들 서비스를 적은 기획 문서)예요. 비우면 에이전트가 먼저 묻고, 끝내 없으면 프로젝트를 만들지 않아요([PRD 먼저 정하기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/start/prd.md)).
+이 프롬프트로 **바로** 프로젝트를 시작할 수 있어요. 작업 폴더 `~/projects`에서 연 에이전트에 붙여 넣어 보세요. pro-kit 설치부터 기획, 디자인, 모든 화면, HTML 내보내기까지 에이전트가 이어서 해요. 바꿀 곳은 `[ ]` 안 두 군데예요. 첫째는 프로젝트 폴더 이름(영어 소문자와 `-`), 둘째는 누가 쓰고 무엇을 하는 서비스인지예요. 이 둘째 칸이 PRD(만들 서비스를 적은 기획 문서) 역할을 해요. 짧아도 되고, 모자란 것은 에이전트가 물어 가며 채워요([PRD 정하기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/start/prd.md)).
 
 <!-- b:screen-prompt folder=living concept="같이 사는 사람들이 함께 쓴 생활비를 적고, 월말에 누가 누구에게 얼마를 보내면 되는지 알려 주는 서비스" -->
 ```prompt
@@ -138,14 +138,14 @@ DB는 쓰지 않아. 없는 준비물은 설치해줘.
 에이전트는 먼저 이런 일을 해요. 몇 분 걸려요.
 
 - pro-kit을 `~/projects/pro-kit`에 받아요.
-- 서비스 요청을 PRD로 읽고 개발 진행 방식(두뇌)과 스킬을 추천해 물어요. 모르겠으면 `(추천)`이 붙은 선택지를 고르세요.
+- 서비스 요청을 읽고 개발 진행 방식(두뇌)과 스킬을 추천해 물어요. 모르겠으면 `(추천)`이 붙은 선택지를 고르세요.
 - **빈 프로젝트** `~/projects/living`을 pro-kit 옆에 만들어요. 화면을 담을 틀과 pro-kit의 규칙, 스킬, 에이전트만 들어 있고 내 서비스 화면은 아직 없어요.
 - 서비스 요청(`[같이 사는 사람들이…]`가 있는 줄부터 끝까지)을 새 프로젝트에 저장하고, 새 폴더에서 이어 갈 **명령 한 줄**을 알려 줘요.
 
 보고에 원격 DB 연결 같은 할 일이 함께 나오면, [실제 서비스로 만들기](real-service.md) 때 하는 일이라 지금은 넘어가도 돼요. <!-- edition:pro -->
 
 > [!TIP]
-> **Claude Code로 시안과 사진을 AI로 그리려면** 프롬프트를 보내기 전에 ChatGPT 유료 요금제(Codex CLI로 로그인)나 유료 OpenAI API 키(작업 폴더의 `.env`에 저장) 중 하나를 준비하세요. 늦었으면 화면 구성을 고르기 전에 준비하고 에이전트를 닫았다가 같은 폴더에서 다시 열면 돼요. 방법은 [이미지 그리기](../reference/costs-and-keys.md#이미지-그리기)에 있어요. <!-- v:agents.imageTools -->Codex, Antigravity, Grok Build<!-- /v -->는 자체 이미지 도구가 있어서 따로 준비할 것이 없어요. 이미지 준비가 없어도 시안 대신 배치도로 끝까지 만들어요.
+> **Claude Code로 시안과 사진을 AI로 그리려면** 프롬프트를 보내기 전에 ChatGPT 유료 요금제(Codex CLI로 로그인)나 유료 OpenAI API 키(작업 폴더의 `.env`에 저장) 중 하나를 준비하세요. 늦었으면 디자인을 고르기 전에 준비하고 에이전트를 닫았다가 같은 폴더에서 다시 열면 돼요. 방법은 [이미지 그리기](../reference/costs-and-keys.md#이미지-그리기)에 있어요. <!-- v:agents.imageTools -->Codex, Antigravity, Grok Build<!-- /v -->는 자체 이미지 도구가 있어서 따로 준비할 것이 없어요. 이미지 준비가 없어도 사진 없이 보기 좋은 구성으로 끝까지 만들어요.
 
 ### 3. 알려 준 한 줄로 이어 가기
 
@@ -160,7 +160,7 @@ cd ~/projects/living && claude --dangerously-skip-permissions "docs/first-reques
 <!-- /b -->
 
 <!-- b:open-new-folder extra="결과물의 품질이 여기서 나와요. " -->
-**새 프로젝트 폴더에서 열어야 pro-kit의 규칙, 스킬, 전문 에이전트가 모두 켜져요.** 결과물의 품질이 여기서 나와요. 처음 보낸 요청은 에이전트가 저장해 두었으니 다시 쓰지 않아도 돼요. 폴더를 믿을지 물으면 "예"를 고르세요.
+**새 프로젝트 폴더에서 열어야 pro-kit의 규칙, 스킬, 검토 에이전트가 모두 켜져요.** 결과물의 품질이 여기서 나와요. 처음 보낸 요청은 에이전트가 저장해 두었으니 다시 쓰지 않아도 돼요. 폴더를 믿을지 물으면 "예"를 고르세요.
 <!-- /b -->
 
 ![1단계는 작업 폴더에서, 3단계는 새 프로젝트 폴더에서 에이전트를 열어요](assets/where-to-open@2x.webp)
@@ -174,14 +174,12 @@ cd ~/projects/living && claude --dangerously-skip-permissions "docs/first-reques
 | 서비스 질문: 누가 쓰는지, 꼭 있어야 할 것 | 아는 만큼 구체적으로. 예: `같이 사는 2~4명이 쓰고, 월말 정산은 노트북으로도 해`. 모르는 건 `추천대로 해줘` |
 | 디자인 스타일 1\~3위와 대표 색 | `1위로 해줘`처럼 번호로. 후보마다 주소가 있어서 열어 볼 수 있어요 |
 | 서비스 이름과 첫 화면 문구 후보 | 마음에 드는 후보 번호 |
-| 페이지 목록(사이트맵)과 페이지별 설계 | 빼거나 더할 페이지. 괜찮으면 `이대로 진행해줘` |
-| 화면 구성 고르기 | 브라우저에 고르기 페이지가 열려요. 마음에 드는 카드를 눌러요. 이미지를 그릴 수 있으면 시안 그림, 아니면 간단한 배치도예요 |
-| 점수가 기준에 못 미칠 때 더 다듬을지 | `한 번 더 다듬어줘` 또는 `이대로 둬` |
-| 결과를 직접 보고 확인해 달라 | 알려 준 주소로 둘러본 뒤 `확인했어` |
+| (시안을 먼저 보여 달라고 했을 때) 화면 구성 고르기 | 브라우저에 고르기 페이지가 열려요. 마음에 드는 카드를 눌러요 |
+| 결과를 직접 보고 확인해 달라 | 알려 준 주소로 둘러본 뒤 `확인했어. 커밋해줘` |
 
 Claude Code는 고를 것이 있으면 선택지 창을 띄워요. 방향키로 고르세요([답하는 법](../reference/claude-code-and-codex.md#질문에-답하는-법)).
 
-답을 보내면 에이전트가 모든 페이지를 만들고 스스로 검사한 뒤 HTML로 내보내요. 그사이 화면 구성 고르기와 마지막 확인 질문이 한두 번 더 와요. **가장 오래 걸리는 단계예요.**
+답을 보내면 에이전트가 모든 페이지를 만들고 스스로 검사한 뒤 HTML로 내보내요. 디자인을 정한 뒤에는 더 묻지 않고 끝까지 만들어요. 페이지 목록을 먼저 보고 싶으면 답 끝에 `화면을 만들기 전에 사이트맵부터 보여줘`를 붙이세요. **가장 오래 걸리는 단계예요.**
 
 **이렇게 되면 성공**
 - 프로젝트 폴더에 `html` 폴더가 생겨요.
@@ -200,7 +198,7 @@ Claude Code는 고를 것이 있으면 선택지 창을 띄워요. 방향키로 
 - **이어 갈 한 줄을 알려 주지 않았어요**: `새 폴더에서 이어 갈 명령 알려줘`라고 보내세요.
 - **템플릿을 neon과 supabase 중에서 고르라고 해요**: `화면만 만들 거야. 추천대로 해줘`라고 답하세요. <!-- edition:pro -->
 - **Docker가 없다고 멈췄어요**: `화면만 만들 거라 DB는 쓰지 않아. Docker 없이 진행해줘`라고 보내세요.
-- **에이전트가 바로 화면부터 만들어요**: `먼저 서비스 질문과 디자인 추천부터 해줘. 화면은 설계를 확인한 뒤에 만들어`라고 보내세요.
+- **에이전트가 바로 화면부터 만들어요**: `먼저 서비스 질문과 디자인 추천부터 해줘. 화면은 내가 스타일을 고른 뒤에 만들어`라고 보내세요.
 - **사용량 한도에 걸려 멈췄어요**: 안내된 시간이 지난 뒤 `~/projects/living`에서 에이전트를 열고 `하던 작업 이어서 해줘`라고 보내세요. 기다리는 법은 [5시간 한도에 걸리면](../reference/costs-and-keys.md#5시간-한도에-걸리면)에 있어요.
 - 그 밖의 문제는 [막혔을 때](../reference/troubleshooting.md)를 보세요.
 <!-- /b -->
@@ -218,7 +216,7 @@ claude --dangerously-skip-permissions   # Codex는 codex --yolo
 ```
 <!-- /b -->
 
-**만든 프로젝트를 고치거나 본격적으로 개발할 때**는 그 프로젝트 폴더에서 에이전트를 여세요. 작업 폴더에서 연 에이전트는 새 프로젝트를 만드는 곳이에요. 그 프로젝트의 규칙, 스킬, 전문 에이전트는 프로젝트 폴더에서 열어야 켜져요.
+**만든 프로젝트를 고치거나 본격적으로 개발할 때**는 그 프로젝트 폴더에서 에이전트를 여세요. 작업 폴더에서 연 에이전트는 새 프로젝트를 만드는 곳이에요. 그 프로젝트의 규칙, 스킬, 검토 에이전트는 프로젝트 폴더에서 열어야 켜져요.
 
 <!-- b:open-agent cd="cd ~/projects/living" -->
 ```bash
@@ -253,19 +251,19 @@ claude --dangerously-skip-permissions   # Codex는 codex --yolo
 
 ## 이 과정에서 배우는 프로킷 기능
 
-화면만 만드는 과정이라 DB, 로그인, 배포 절차는 쓰지 않아요. 대신 기획과 디자인, 화면 라운드, 검사, 내 확인을 모두 한 번씩 거쳐요.
+화면만 만드는 과정이라 DB, 로그인, 배포 절차는 쓰지 않아요. 대신 기획과 디자인, 화면 만들기, 검사, 내 확인을 모두 한 번씩 거쳐요.
 
 | 장 | 쓰는 프로킷 기능 | 이 장에서 일어나는 일 | 더 알아보기 |
 |---|---|---|---|
-| 1 | 화면만 프로젝트, 스킬 구성 | 로컬 DB<!-- edition:pro -->와 마이그레이션<!-- /edition --> 없이 프로젝트를 만들고, 서비스 설명을 PRD로 읽어 스킬을 추천해요 | [화면만 프로젝트와 HTML 내보내기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/design/screen-only.md), [PRD 먼저 정하기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/start/prd.md) |
+| 1 | 화면만 프로젝트, 스킬 구성 | 로컬 DB<!-- edition:pro -->와 마이그레이션<!-- /edition --> 없이 프로젝트를 만들고, 서비스 설명을 읽어 스킬을 추천해요 | [화면만 프로젝트와 HTML 내보내기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/design/screen-only.md), [PRD 정하기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/start/prd.md) |
 | 2 | 기획 문서(`PRODUCT.md`) | 컨셉 질문에 답해 서비스 소개 문서를 만들어요 | [UI/UX 흐름](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/design/ui-flow.md) |
 | 3 | 디자인 카탈로그, `DESIGN.md` | 스타일 후보 1\~3위 중 하나를 골라 디자인 규칙 파일로 저장해요 | [DESIGN.md](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/design/design-md.md) |
-| 4 | 사이트맵과 화면 설계 | 모든 페이지의 목록과 설계 메모를 만들기 전에 확인해요 | [UI/UX 흐름](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/design/ui-flow.md) |
-| 5 | 화면 라운드(케이스 B) | 재사용·설정 점검 행(`[design]`), 구현, 스크린샷 확인, `critique`와 `audit`, 코드 리뷰가 한 라운드에 들어가요. 마지막에 내가 확인해야 닫혀요 | [케이스](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/cases.md), [증거와 audit, 사용자 확인](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/audit-and-confirm.md) |
-| 6 | 화면 검사와 다듬기 | 링크와 버튼을 모두 눌러 보고 점수와 문제 목록으로 다듬어요 | [UI/UX 흐름](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/design/ui-flow.md) |
+| 4 | 사이트맵과 화면 설계 | 에이전트가 모든 페이지의 목록과 설계 메모를 써요. 만들기 전에 보고 고칠 수 있어요 | [UI/UX 흐름](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/design/ui-flow.md) |
+| 5 | 화면 만들기, `check`, 남의 눈 | 에이전트가 화면을 직접 만들고, `check`가 여러 너비로 찍어 확인해요. 만들지 않은 에이전트가 코드와 화면을 본 뒤, 마지막에 내가 확인해요 | [일 하나가 끝나기까지](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/dev-cycle.md), [기계 확인과 사용자 확인](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/audit-and-confirm.md) |
+| 6 | 화면 검사와 다듬기 | 다시 검사하고, 찾은 문제와 내가 말한 곳을 고쳐요 | [UI/UX 흐름](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/design/ui-flow.md) |
 | 7 | HTML 내보내기 | `pnpm export:html`이 임시 복사본에서 빌드해 `html/` 폴더를 만들어요 | [화면만 프로젝트와 HTML 내보내기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/design/screen-only.md) |
 
-라운드가 실제로 어떻게 흘러가는지는 [라운드 한 번 따라가 보기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/round-example.md)에서 예시로 볼 수 있어요.<!-- edition:pro --> 로그인과 DB가 필요해지면 [실제 서비스로 만들기](real-service.md)로 넘어가요.<!-- /edition -->
+요청 하나가 실제로 어떻게 흘러가는지는 [일 하나 따라가 보기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/round-example.md)에서 예시로 볼 수 있어요.<!-- edition:pro --> 로그인과 DB가 필요해지면 [실제 서비스로 만들기](real-service.md)로 넘어가요.<!-- /edition -->
 
 ## 시간과 비용
 
@@ -283,7 +281,7 @@ claude --dangerously-skip-permissions   # Codex는 codex --yolo
 | 리뷰 에이전트 | 크게 고쳤으면 고친 코드를 한 번 더 검토해요 | 약 4\~10분 |
 | 마무리 | 기록, 검사, 커밋. 마지막에 한 번만 해요 | 약 1\~15분 |
 
-**한 군데를 고치면 약 10분, 두 군데면 약 28\~43분이 더 들어요.** 마무리 검토(디자인 리뷰, 리뷰 에이전트, 모든 페이지 다시 확인)를 한 번 더 하면 2\~3시간이 더 들어요. 프리셋을 만들 때 잰 값이고, 내가 결과를 보고 확인하는 시간은 따로예요. [고쳐 달라고 할 때마다 더 드는 시간](../reference/process-and-time.md#고쳐-달라고-할-때마다-더-드는-시간)
+**한 군데를 고치면 약 10분, 두 군데면 약 28\~43분이 더 들어요.** 마무리 검토(디자인 리뷰, 리뷰 에이전트, 모든 페이지 다시 확인)를 한 번 더 하면 2\~3시간이 더 들어요. 프로킷 1판으로 프리셋을 만들 때 잰 값이고, 내가 결과를 보고 확인하는 시간은 따로예요. [고쳐 달라고 할 때마다 더 드는 시간](../reference/process-and-time.md#고쳐-달라고-할-때마다-더-드는-시간)
 
 </details>
 <!-- /b -->
@@ -300,13 +298,13 @@ claude --dangerously-skip-permissions   # Codex는 codex --yolo
 <details>
 <summary>만든 사람이 실제로 쓴 값</summary>
 
-프리셋 하나에 약 370만\~1,000만 토큰(캐시 포함 약 1.9억\~5억, API 요금 환산 68\~181달러)을 썼어요. **첫 리디자인부터 모든 페이지로 넓히기, 사진 다시 만들기, 지워진 작업 폴더를 되살린 일까지 더한 값이라 처음 만드는 것보다 많아요.** 리디자인과 모든 페이지로 넓히기만 세면 약 <!-- v:presets.actual.time.range -->2시간 15분\~4시간 25분<!-- /v -->, 약 <!-- v:presets.actual.tokens.range -->360만\~940만<!-- /v --> 토큰(API 요금 환산 약 <!-- v:presets.actual.usd.range -->65\~170<!-- /v -->달러)이었어요. 올곧은 리디자인 없이 처음부터 모든 페이지를 만들어 약 <!-- v:preset.olgot.actual.total.time -->8시간 20분<!-- /v -->, 약 <!-- v:preset.olgot.actual.total.tokens -->630만<!-- /v --> 토큰(API 요금 환산 약 <!-- v:preset.olgot.actual.total.usd -->115<!-- /v -->달러)이 들었어요. 프리셋마다 값은 프리셋 쪽에 있어요.
+프로킷 1판으로 만들 때, 프리셋 하나에 약 370만\~1,000만 토큰(캐시 포함 약 1.9억\~5억, API 요금 환산 68\~181달러)을 썼어요. **첫 리디자인부터 모든 페이지로 넓히기, 사진 다시 만들기, 지워진 작업 폴더를 되살린 일까지 더한 값이라 처음 만드는 것보다 많아요.** 리디자인과 모든 페이지로 넓히기만 세면 약 <!-- v:presets.actual.time.range -->2시간 15분\~4시간 25분<!-- /v -->, 약 <!-- v:presets.actual.tokens.range -->360만\~940만<!-- /v --> 토큰(API 요금 환산 약 <!-- v:presets.actual.usd.range -->65\~170<!-- /v -->달러)이었어요. 올곧은 리디자인 없이 처음부터 모든 페이지를 만들어 약 <!-- v:preset.olgot.actual.total.time -->8시간 20분<!-- /v -->, 약 <!-- v:preset.olgot.actual.total.tokens -->630만<!-- /v --> 토큰(API 요금 환산 약 <!-- v:preset.olgot.actual.total.usd -->115<!-- /v -->달러)이 들었어요. 프리셋마다 값은 프리셋 쪽에 있어요.
 
 </details>
 
 ## 만든 기록
 
-- 2026-10-02에 썼어요. 올곧은 2026-10-08에 더했어요. 2026-10 기준 pro-kit에 맞췄어요.
+- 2026-10-02에 썼어요. 올곧은 2026-10-08에 더했어요. 2026-10 기준 pro-kit(1판)에 맞춰 썼고, 2027-01에 안내를 2판에 맞게 고쳤어요.
 - 프리셋은 Claude Code(<!-- v:meta.presetModel -->Opus 5.5<!-- /v -->)로 만들었어요. 튜토리얼은 Claude Code와 Codex로 확인했어요([에이전트별 차이](../reference/claude-code-and-codex.md)). 고루는 첫 화면 리디자인에 <!-- v:preset.goru.actual.redesign.time -->56분<!-- /v --> 걸렸어요.
 - 프리셋 <!-- v:presets.screen.count -->14<!-- /v -->개를 만든 실제 요청 기록과 pro-kit의 절차(프로젝트 생성 절차, 화면을 만드는 `prokit-ui` 스킬)에 맞춰 썼어요. 튜토리얼의 프롬프트를 처음부터 끝까지 다시 실행해 확인하지는 않았어요.
 - 같은 프롬프트라도 결과는 매번 달라요. 튜토리얼 그림과 내 화면이 달라도 정상이에요.

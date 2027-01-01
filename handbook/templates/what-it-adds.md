@@ -1,6 +1,6 @@
 # 템플릿이 더하는 것
 
-> 한눈에: 앱 뼈대를 만들어 주는 도구(Better-T-Stack)는 실행되는 앱까지만 만들어요. 에이전트가 그 위에서 안정적으로 개발하려면 프로젝트 규칙, 분야별 작업 지식, 끝났다고 말하기 전에 거치는 확인 절차가 더 필요해요. **템플릿이 이 세 가지를 채워요.**
+> 한눈에: 앱 뼈대를 만들어 주는 도구(Better-T-Stack)는 실행되는 앱까지만 만들어요. 에이전트가 그 위에서 안정적으로 개발하려면 프로젝트 규칙, 가끔 하는 일의 방법, 만든 것을 기계로 확인하는 명령이 더 필요해요. **템플릿이 이 세 가지를 채워요.**
 
 ## 뼈대와 그 위에 더하는 것
 
@@ -15,7 +15,7 @@ config:
 ---
 flowchart TB
   accTitle: 템플릿이 더하는 것
-  accDescr: Better-T-Stack이 만든 뼈대 위에 템플릿이 규칙 문서, 스킬, 에이전트, dev-cycle, 배포를 더해 에이전트와 바로 개발할 수 있는 프로젝트가 돼요.
+  accDescr: Better-T-Stack이 만든 뼈대 위에 템플릿이 규칙 문서, 스킬, 에이전트, 기계 확인과 루프, 배포를 더해 에이전트와 바로 개발할 수 있는 프로젝트가 돼요.
   subgraph BTS["Better-T-Stack이 생성"]
     direction TB
     B1["apps/web<br/>Next.js App Router"]
@@ -25,9 +25,9 @@ flowchart TB
   subgraph TPL["템플릿이 설치"]
     direction TB
     T1["규칙 문서<br/>AGENTS.md · CLAUDE.md<br/>GLOSSARY.md"]
-    T2["프로젝트 스킬 prokit-* 11개<br/>에이전트 8개"]
-    T3["dev-cycle<br/>케이스 판정 · 대조표 · audit"]
-    T4["내부 스킬 자동 설치<br/>skills.manifest.json<br/>선택 묶음은 --optional"]
+    T2["프로젝트 스킬 prokit-* 9개<br/>에이전트 4개"]
+    T3["dev-cycle<br/>기계 확인 check<br/>Task 루프 · 훅"]
+    T4["공식 스킬과 고른 스킬<br/>skills.manifest.json<br/>선택 묶음은 --optional"]
     T5["Vercel 배포와 릴리스<br/>pnpm vercel:deploy<br/>pnpm release"]
   end
   B1 ~~~ B2 ~~~ B3
@@ -38,27 +38,33 @@ flowchart TB
 <!-- /b -->
 <!-- /edition -->
 
-표는 <!-- edition:pro -->위 그림의 “템플릿이 설치” 묶음을<!-- /edition --><!-- edition:ui Better-T-Stack이 만든 뼈대(`apps/web`, `packages/*`, Turborepo·Biome·pnpm) 위에 템플릿이 설치하는 것을 --> 풀어 쓴 거예요. 처음에는 스킬과 에이전트, dev-cycle만 읽어도 돼요.
+표는 <!-- edition:pro -->위 그림의 “템플릿이 설치” 묶음을<!-- /edition --><!-- edition:ui Better-T-Stack이 만든 뼈대(`apps/web`, `packages/*`, Turborepo·Biome·pnpm) 위에 템플릿이 설치하는 것을 --> 풀어 쓴 거예요. 처음에는 확인과 루프, 스킬과 에이전트만 읽어도 돼요.
+
+### 확인과 루프
+
+| 구성 | 내용 |
+|---|---|
+| 기계 확인 | `pnpm dev-cycle check` 하나가 바뀐 코드의 포맷, 타입, 린트, 빌드, 테스트, 비밀값을 보고, 바뀐 화면을 찍어 재고, 남겨 둔 시나리오를 다시 돌려요. 누구의 눈이 필요한지와 다음에 할 일 하나를 말해요([기계 확인과 사용자 확인](../concepts/audit-and-confirm.md)) |
+| 사용 시나리오 | 앱을 사용자처럼 써 보는 시험이 `e2e/<기능>.flow.mjs`로 남아요. 설치기가 계정 만들기와 늦은 응답 흉내를 담은 `e2e/rig.mjs`와 Playwright를 넣어요 |
+| 루프 | 계획(`tasks/plan.md`)의 Task를 하나씩 끝내요(`next`, `loop`). 끝난 일은 `close`가 `tasks/archive/`에 기록해요([루프](../concepts/loops.md)) |
+| 훅 | 세션을 열 때 하던 일을 알리고, 내 말과 다른 에이전트의 판정을 남기고, 확인하지 않은 채 끝내려 하면 한 번 되돌려요. 다른 프로젝트의 서버까지 끄는 셸 명령도 막아요. 커밋할 때는 git 훅이 마지막으로 통과한 확인과 다른 코드를 막아요([훅이 하는 일](../concepts/harness.md#훅이-하는-일)) |
 
 ### 스킬과 에이전트
 
 | 구성 | 내용 |
 |---|---|
-| 프로젝트 스킬 <!-- edition:pro --><!-- v:prokit.skills.count -->11<!-- /v --><!-- /edition --><!-- edition:ui 7 -->개 | `prokit-dev-cycle`(작업 진행), <!-- edition:pro -->`prokit-web`(라우팅·RSC·캐시), <!-- /edition -->`prokit-ui`(화면·UX), <!-- edition:pro -->`prokit-api`(oRPC·인증·데이터 주인 확인), `prokit-db`(스키마·마이그레이션), <!-- /edition -->`prokit-verify`(검사·증거), <!-- edition:pro -->`prokit-deploy`(Vercel 배포·릴리스), <!-- /edition -->`prokit-pack-use`(완성팩 활용), `prokit-skills-update`(외부 스킬 업데이트), `prokit-skills-manage`(진행 중 두뇌·스킬 구성 바꾸기), `prokit-skills-assign`(공식 스킬을 맡을 에이전트 배치) |
-| 에이전트 <!-- edition:pro --><!-- v:prokit.agents.count -->8<!-- /v --><!-- /edition --><!-- edition:ui 5 -->개 | <!-- edition:pro -->`prokit-analyzer`(기존 프로젝트를 읽기만 하며 정밀 분석), <!-- /edition -->전문 수행 에이전트 `prokit-ui-builder`(화면)<!-- edition:pro -->·`prokit-api-builder`(서버·API)·`prokit-db-builder`(DB)<!-- /edition -->·`prokit-runtime-checker`(실행 확인)·`prokit-implementer`(하네스·계층 밖), `specialist-reviewer`(부족한 전문 계약만 읽기 전용 검토), `prokit-reviewer`(증거·통합 수용을 보는 최종 읽기 전용 게이트). 전문 수행 에이전트는 맡은 공식 스킬을 읽고 따르고, 메인 세션은 일을 맡기고 범위·증거·재지시를 관리해요. `.claude/agents`가 원본이고, `.codex/agents`(Codex)와 `.agents/agents`(Antigravity)는 이 원본에서 자동으로 만들어요 |
-| 내부 스킬 (이 프로젝트에만, 자동 설치) | 공식 도메인 스킬(Next.js, React, Better Auth, shadcn, turborepo, DB 스킬, Vercel 배포 스킬 등), mattpocock 필수 3개, skill-creator(Claude 플러그인과 Codex 스킬). 두뇌와 과설계 방지 스킬은 고른 것만 설치해요(기본은 없음. [두뇌와 선택 스킬](../skills/brains.md)). UI 스킬(impeccable, hallmark)도 고른 것만 설치하고 기본은 impeccable이에요. 고르지 않으면(`none`) 기본 AI가 Anthropic `frontend-design`과 게슈탈트 지침으로 디자인해요. ponytail을 고르면 Codex 스킬 Ponytail <!-- v:skills.codex.ponytail -->6<!-- /v -->종도 받고, Codex 네이티브 Ponytail은 `--with-global`일 때만 선택 설치해요 |
-| 외부 스킬 위임 | 설치 목록 밖에서도 현재 접근 가능한 사용자 지정·프로젝트별 전문 스킬을 확인해 연결해요. 출처와 부작용을 확인하고 결과와 증거를 받아 최종 검수해요 |
-| 선택 스킬 묶음 (기본 설치 안 함) | `ops`(배포한 서비스의 비용·성능 점검<!-- edition:pro -->. neon은 Neon 함수·파일 저장·LLM 게이트웨이 포함<!-- /edition -->), `motion`(화면 전환 애니메이션), `mobile`(React Native·Expo 앱), `i-have-adhd`(짧은 행동 중심 응답), 화면 디자인 보조(`taste`, `landing`, `tastemaker`, `web-design-engineer`, `awwwards`, `animation`, `visual-critique`, `ui-design`) |
+| 프로젝트 스킬 <!-- edition:pro --><!-- v:prokit.skills.count -->9<!-- /v --><!-- /edition --><!-- edition:ui 5 -->개 | `prokit-dev-cycle`(기획, 계획, Task 루프, 막혔을 때, 마무리), `prokit-ui`(새 화면과 리디자인), <!-- edition:pro -->`prokit-web`(라우팅·캐시·렌더링 성능), `prokit-api`(인증·권한·테스트 들이기), `prokit-db`(로컬·원격 DB, 마이그레이션 흐름), `prokit-deploy`(Vercel 배포·릴리스), <!-- /edition -->`prokit-pack-use`(완성팩 활용), `prokit-skills-manage`(스킬 구성 바꾸기), `prokit-skills-update`(외부 스킬 업데이트). 작은 일에는 열지 않아요([prokit 스킬](../skills/prokit-skills.md)) |
+| 에이전트 <!-- edition:pro --><!-- v:prokit.agents.count -->4<!-- /v --><!-- /edition --><!-- edition:ui 3 -->개 | 앱 코드를 쓰지 않고 봐요. `prokit-reviewer`(바뀐 코드를 읽어요), `prokit-tester`(시나리오를 쓰고 앱을 써 봐요), `prokit-designer`(찍은 화면을 봐요)<!-- edition:pro -->, `prokit-analyzer`(기존 프로젝트를 읽기만 하며 정밀 분석해요)<!-- /edition -->. `.claude/agents`가 원본이고, Codex용과 Antigravity용은 이 원본에서 자동으로 만들어요([글쓴이 하나와 남의 눈](../concepts/agent-roles.md)) |
+| 공식 스킬 (이 프로젝트에만, 자동 설치) | Next.js, React, shadcn, turborepo<!-- edition:pro -->, Better Auth, DB, Vercel 배포<!-- /edition --> 같은 도구 제작사의 스킬과 mattpocock 필수 3개, skill-creator. 필요할 때만 열어요([공식 스킬과 연결](../skills/official-skills.md)) |
+| 고른 스킬 | 두뇌와 과설계 방지 스킬은 고른 것만 설치해요(기본은 없음). UI 스킬(impeccable, hallmark)도 고른 것만 설치하고 기본은 impeccable이에요. 고르지 않으면(`none`) 기본 AI가 Anthropic `frontend-design`과 게슈탈트 지침으로 디자인해요. ponytail을 고르면 Codex 스킬 Ponytail <!-- v:skills.codex.ponytail -->6<!-- /v -->종도 받고, Codex 네이티브 Ponytail은 `--with-global`일 때만 선택 설치해요([두뇌와 선택 스킬](../skills/brains.md)) |
+| 선택 스킬 묶음 (기본 설치 안 함) | `ops`(배포한 서비스의 비용·성능 점검<!-- edition:pro -->. neon은 Neon 함수·파일 저장·LLM 게이트웨이 포함<!-- /edition -->), `motion`(화면 전환 애니메이션), `ui-sdk`(기본 부품에 없는 상호작용), `mobile`(React Native·Expo 앱), `i-have-adhd`(짧은 행동 중심 응답), 화면 디자인 보조(`taste`, `landing`, `tastemaker`, `web-design-engineer`, `awwwards`, `animation`, `visual-critique`, `ui-design`) |
 
-### 작업 흐름과 문서
+### 규칙 문서와 도입
 
 | 구성 | 내용 |
 |---|---|
-| dev-cycle | 작업을 케이스(<!-- v:devCycle.cases.range -->A\~F·H·L<!-- /v -->)로 나눠요. 케이스별 대조표의 모든 행에 증거를 채워야 라운드가 끝나요(`pnpm dev-cycle …`). <!-- edition:pro -->기존 프로젝트는 진행 계획을 확정한 뒤 Task 단위(`--task T<n>`)로 라운드를 열어요. <!-- /edition -->설치기가 git pre-commit 훅을 걸어 라운드 없이 코드나 하네스를 커밋하지 못하게 <!-- edition:pro -->하고, `pnpm release`도 닫은 라운드 기록이 없으면 멈춰요<!-- /edition --><!-- edition:ui 해요 --> |
-| 일하는 도중에 막는 훅 | Claude Code는 `.claude/settings.json`, Codex는 `.codex/hooks.json`, Antigravity는 `.agents/hooks.json`에 훅을 둬요. 열린 라운드 없이 코드나 하네스를 고치려 하면 막고, 계층 파일은 그 계층 에이전트만 고치게 해요. `pkill`처럼 이름이나 포트로 골라 프로세스를 끄는 명령도 막고(Claude Code·Codex), 부른 스킬은 `.prokit/`에 기록해서 audit이 증거와 대조해요. Antigravity는 서브에이전트가 시작될 때 세션 시작 훅(`agent-start`)으로 그 대화를 부른 이름에 묶어요([하네스 엔지니어링](../concepts/harness.md#자세히)) |
-| 기존 프로젝트 도입 | 이미 있는 프로젝트에도 설치할 수 있어요. 유형(`--project-type`)에 따라 같은 폴더, 새 브랜치, 새 폴더로 적용하고 `docs/prokit/intake.md`(도입 기록), `docs/prokit/analysis.md`(정밀 분석), `tasks/plan.md`(진행 계획)를 남겨요([기존 프로젝트에 도입하기](../start/adopt.md), [정밀 분석과 진행 계획](../concepts/project-plan.md)) | <!-- edition:pro -->
-| 문서 골격 | `AGENTS.md`(맨 앞에 개발 원칙: 계획, 서브에이전트, 교훈 기록, 완료 전 확인. 이어서 공통 규칙), `CLAUDE.md`(`@AGENTS.md`로 같은 지침을 읽어요), `GLOSSARY.md`, `docs/adr/`, `docs/domain/project.md`, `docs/dev-workflow.md` |
-| 개발 자원 보호 | 캐시·Next 출력·설치 패키지·Python 실행환경·관리 임시 폴더를 감시해요. 새 프로젝트의 개발·빌드 명령에 연결하고, 이미 프로킷을 설치한 프로젝트는 H 라운드에서 반영해요([위임과 자원 관리](../concepts/delegation-and-resources.md)) |
+| 규칙 문서 | `AGENTS.md`(일하는 순서와 지킬 규칙 한 쪽), `CLAUDE.md`(`@AGENTS.md`로 같은 지침을 읽어요), `GLOSSARY.md`(용어집), `docs/domain/project.md`(프로젝트 소개), `docs/adr/`(설계 결정) |
+| 기존 프로젝트 도입 | 이미 있는 프로젝트에도 설치할 수 있어요. 유형(`--project-type`)에 따라 같은 폴더, 새 브랜치, 새 폴더로 적용하고 `docs/prokit/intake.md`(도입 기록), `docs/prokit/analysis.md`(정밀 분석), `tasks/plan.md`(진행 계획)를 남겨요([기존 프로젝트에 도입하기](../start/adopt.md), [기획과 진행 계획](../concepts/project-plan.md)) | <!-- edition:pro -->
 
 ### 화면, 배포, 전역 도구
 
@@ -66,7 +72,7 @@ flowchart TB
 |---|---|
 | 화면만 프로젝트 | `scripts/export-html.mjs`로 DB 없이 만든 화면을 정적 HTML로 내보내요(`pnpm export:html`). 선택해서 쓸 수 있는 사이트 하단 제작 표시 컴포넌트 `apps/web/src/components/prokit-credit.tsx`를 함께 둬요. `scripts/load-keys.mjs`와 SessionStart 훅이 프로젝트나 작업 폴더 `.env`의 `OPENAI_API_KEY`를 Claude Code 세션에 불러와요 |
 | Vercel 배포와 릴리스 | `pnpm vercel:deploy develop`·`production`이 배포 전 검사, 배포, 되돌리기 명령 안내를 맡아요. 운영에는 `pnpm release`로 버전 태그, `release/` 노트, GitHub Release를 만든 커밋만 배포해요. `.vercelignore`와 `.gitignore`의 `.env.*` 규칙 덕분에 로컬 비밀값이 배포나 커밋에 섞이지 않아요. `--adopt`로 하네스만 들인 프로젝트에는 이 스크립트가 없어요 | <!-- edition:ui | 화면 배포 | 정적 HTML은 GitHub Pages나 Vercel에 올릴 수 있어요. 절차는 `prokit-ui`에 있어요 | --> <!-- edition:pro -->
-| 전역 도구 | <!-- v:policy.agentBrowser.yo -->agent-browser CLI는 없거나 npm 최신판보다 낮으면 기본으로 최신판을 설치해요<!-- /v -->. 두뇌 gstack, OMX CLI, OpenSpec CLI는 그 두뇌를 고를 때만 설치해요. ego lite(macOS)는 직접 설치해요 |
+| 전역 도구 | <!-- v:policy.agentBrowser.yo -->agent-browser CLI는 없거나 npm 최신판보다 낮으면 기본으로 최신판을 설치해요<!-- /v -->. 두뇌 gstack, OMX CLI, OpenSpec CLI는 그 두뇌를 고를 때만 설치해요 |
 
 > [!WARNING]
 > Vercel CLI<!-- edition:pro -->, Neon CLI 또는 Supabase CLI,<!-- /edition --> 그리고 네이티브 플러그인을 지원하는 Codex의 Ponytail(ponytail을 고른 경우)은 `--with-global`을 줄 때만 설치해요. 이 옵션은 전역 설정을 바꿔요.
@@ -79,15 +85,17 @@ flowchart TB
 |---|---|
 | `AGENTS.md`, `CLAUDE.md`, `GLOSSARY.md` | 에이전트가 읽는 규칙과 용어집. `CLAUDE.md`는 `@AGENTS.md`로 같은 규칙을 읽어요 |
 | `.agents/skills/` | 설치한 스킬(작업 설명서)의 원본. `.claude/skills/`는 Claude Code가 같은 파일을 읽게 하는 링크예요 |
-| `.claude/agents/` | 에이전트(<!-- edition:pro -->읽기 전용 분석, <!-- /edition -->전문 수행, 실행 확인, 구현, 전문 리뷰, 최종 리뷰) 정의의 원본이에요 |
+| `.claude/agents/` | 리뷰, 시험, 디자인<!-- edition:pro -->, 분석<!-- /edition --> 에이전트 정의의 원본이에요 |
 | `.codex/agents/`, `.agents/agents/` | 위 원본에서 `pnpm agents:sync`가 만드는 복사본이에요. Codex는 앞의 것, Antigravity는 뒤의 것을 읽어요. 직접 고치지 않아요 |
-| `.claude/settings.json` | Claude Code 프로젝트 설정(플러그인, 키를 불러오는 훅, 편집·셸·스킬 기록 훅). `settings.local.json`은 개인 설정이라 커밋하지 않아요 |
+| `.claude/settings.json` | Claude Code 프로젝트 설정(플러그인, 키를 불러오는 훅, 프로킷 훅). `settings.local.json`은 개인 설정이라 커밋하지 않아요 |
 | `.agents/hooks.json`, `.codex/hooks.json` | Antigravity와 Codex가 읽는 같은 훅. `.codex/hooks.json`은 `pnpm skills:setup`이 기기마다 만들어요 |
-| `scripts/` | dev-cycle, 스킬 설치, 에이전트 동기화, 위임 검증, 자원 보호, 키 불러오기, Vercel 배포, 릴리스, HTML 내보내기 도구 |
-| `.dev-cycle.json` | 케이스 판정 경로, 검사 명령, 두뇌·과설계 방지·UI 스킬 기록, 프로젝트 유형 같은 작업 규칙 |
-| `skills.manifest.json`, `skills-lock.json` | 설치할 스킬 목록(공식 스킬을 맡을 에이전트 배치 `performers` 포함)과 실제로 설치한 판의 기록 |
-| `docs/` | `dev-workflow.md`(케이스별 대조표 행), `adr/`(설계 결정 기록), `domain/project.md`(프로젝트 소개).<!-- edition:pro --> 진행 계획을 세우면 `plans/`, 기존 프로젝트를 들였으면 `prokit/`(도입 기록 `intake.md`, 정밀 분석 `analysis.md`)와 `first-request.md`가 생겨요<!-- /edition --> |
-| `tasks/` | `todo.md`(남은 일과 진행 중인 대조표), <!-- edition:pro -->`plan.md`(진행 계획의 Task 표. 계획 라운드를 열면 생겨요), <!-- /edition -->`archive/`(끝낸 일의 기록). 증거 파일은 `tasks/evidence/`에 쌓여요 |
+| `scripts/` | dev-cycle(확인과 루프), 스킬 설치, 에이전트 동기화, 키 불러오기, <!-- edition:pro -->Vercel 배포, 릴리스, <!-- /edition -->HTML 내보내기 도구 |
+| `e2e/` | 사용 시나리오와 그 도구(`rig.mjs`). `check`가 늘 다시 돌려요 |
+| `.dev-cycle.json` | 고른 두뇌·과설계 방지·UI 스킬, 확인에 쓰는 명령, 프로젝트가 더한 확인<!-- edition:pro -->, 프로젝트 유형<!-- /edition -->([설정 읽기](../reference/dev-cycle-config.md)) |
+| `skills.manifest.json`, `skills-lock.json` | 설치할 스킬 목록과 실제로 설치한 판의 기록 |
+| `docs/` | `adr/`(설계 결정 기록), `domain/project.md`(프로젝트 소개). 기획하면 `prd.md`, 새 흐름을 만들면 `specs/`, 계획을 세우면 `plans/`가 생겨요.<!-- edition:pro --> 기존 프로젝트를 들였으면 `prokit/`(도입 기록 `intake.md`, 정밀 분석 `analysis.md`)도 있어요<!-- /edition --> |
+| `tasks/` | `plan.md`(계획을 세우면 생기는 Task 표), `archive/`(끝낸 일의 기록). 처음에는 없어요 |
+| `.prokit/` | 진행 중인 일의 상태와 찍은 화면이에요. 커밋하지 않아요 |
 | `licenses/` | 프로킷이 제공한 파일의 MIT 라이선스 사본(`PROKIT-LICENSE.txt`)과 어느 파일이 해당하는지 적은 `PROKIT-SCOPE.md` |
 | `.vercelignore` | 배포할 때 `.env` 같은 비밀값 파일이 올라가지 않게 빼요 |
 | `release/` | `pnpm release`가 production 배포 전에 쓰는 릴리스 노트(처음엔 없어요) | <!-- edition:pro -->

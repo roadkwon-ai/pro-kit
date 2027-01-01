@@ -10,12 +10,13 @@
 
 ## 순서
 
-**노트 쓰기** → **검수** → **동의와 발행** → **배포**
+**전체 확인** → **노트 쓰기** → **검수** → **동의와 발행** → **배포**
 
-1. **노트 쓰기**: `pnpm release --title "<영어 제목>"`이 마지막 `vX.Y.Z` 태그 이후 커밋을 보고 다음 버전을 정한 뒤 `release/<YYYYMMDD-HHmm>-<제목>.md`에 노트를 써요. 사용자가 큰 묶음이라 minor로 정했으면 `--minor`를 더해요. 이 단계에서는 커밋하지 않아요.
-2. **검수**: 에이전트가 노트를 사용자가 읽기 쉬운 변경 설명으로 다듬어요. korean-skills가 있으면 `humanizer` → `style-guide` → `grammar-checker` 순서로 고쳐요. 첫 줄(버전과 제목), 커밋 해시, 링크는 바꾸지 않아요.
-3. **동의와 발행**: 버전과 노트를 보여 주고(큰 묶음이면 에이전트가 “minor 추천”을 함께 적어요) 동의를 받은 뒤 `pnpm release --publish <노트>`를 실행해요. 노트와 `package.json` version을 `chore(release): vX.Y.Z`로 커밋하고, 태그를 달아 기본 브랜치와 함께 push한 뒤 GitHub Release를 만들어요.
-4. **배포**: production에 배포해요([Vercel 배포와 되돌리기](vercel.md)).
+1. **전체 확인**: `pnpm dev-cycle check --all`을 통과시키고 커밋해요. 지난 릴리스 뒤에 바뀐 코드가 이 확인을 통과하지 않았으면 노트 쓰기가 멈춰요.
+2. **노트 쓰기**: `pnpm release --title "<영어 제목>"`이 마지막 `vX.Y.Z` 태그 이후 커밋을 보고 다음 버전을 정한 뒤 `release/<YYYYMMDD-HHmm>-<제목>.md`에 노트를 써요. 사용자가 큰 묶음이라 minor로 정했으면 `--minor`를 더해요. 이 단계에서는 커밋하지 않아요.
+3. **검수**: 에이전트가 노트를 사용자가 읽기 쉬운 변경 설명으로 다듬어요. korean-skills가 있으면 `humanizer` → `style-guide` → `grammar-checker` 순서로 고쳐요. 첫 줄(버전과 제목), 커밋 해시, 링크는 바꾸지 않아요.
+4. **동의와 발행**: 버전과 노트를 보여 주고(큰 묶음이면 에이전트가 “minor 추천”을 함께 적어요) 동의를 받은 뒤 `pnpm release --publish <노트>`를 실행해요. 노트와 `package.json` version을 `chore(release): vX.Y.Z`로 커밋하고, 태그를 달아 기본 브랜치와 함께 push한 뒤 GitHub Release를 만들어요.
+5. **배포**: production에 배포해요([Vercel 배포와 되돌리기](vercel.md)).
 
 > [!IMPORTANT]
 > `release/` 노트, `chore(release)` 커밋, `v*` 태그는 이 절차로만 만들어요.
@@ -38,7 +39,7 @@
 | 제목에 `!`(`feat!:`)가 붙거나 본문에 `BREAKING CHANGE:`가 있을 때 | 0.x 동안 minor, 1.0 이상이면 major |
 | 그 밖(`feat:`, `fix:`, `docs:`, `chore:` …) | patch |
 
-노트는 커밋을 종류별 절(Features, Fixes, Docs, Maintenance 등)로 모으고, 커밋 본문의 `- ` 항목도 그대로 옮겨요. 그래서 커밋 제목에는 Conventional Commits 접두어(`feat:`, `fix:` 등)를 붙이고, 변경 요약은 본문에 `- ` 목록으로 써요. 에이전트도 라운드를 닫을 때 이 형식으로 커밋해요.
+노트는 커밋을 종류별 절(Features, Fixes, Docs, Maintenance 등)로 모으고, 커밋 본문의 `- ` 항목도 그대로 옮겨요. 그래서 커밋 제목에는 Conventional Commits 접두어(`feat:`, `fix:` 등)를 붙이고, 변경 요약은 본문에 `- ` 목록으로 써요. 에이전트도 이 형식으로 커밋해요.
 
 ## 자세히
 
@@ -57,7 +58,7 @@ GitHub `origin` 원격과 `gh auth login`이 필요해요. pro-kit 저장소의 
 - GitHub Release만 실패하면(exit 2, 태그는 push된 상태) 출력된 `gh release create` 명령으로 다시 만들어요.
 - 노트를 쓴 뒤 커밋이 늘었거나 검수하다 커밋 해시를 지웠으면 멈춰요. 노트를 지우고 처음부터 해요.
 - “릴리스할 커밋이 없다”가 나오면 HEAD가 이미 릴리스한 커밋이에요. 바로 배포로 가요.
-- 지난 태그(첫 릴리스는 프로킷 설치 커밋) 뒤에 코드나 하네스를 바꿨는데 `close`로 닫은 라운드 기록(`tasks/archive/`)이 없으면 노트를 만들지 않고 `--publish`도 멈춰요(`pnpm dev-cycle guard --since`). 그 변경을 라운드로 검토하고 닫은 기록을 커밋한 뒤 다시 해요.
+- 지난 태그(첫 릴리스는 프로킷 설치 커밋) 뒤에 바뀐 코드가 전체 확인(`pnpm dev-cycle check --all`)을 통과하지 않았으면 노트를 만들지 않고 `--publish`도 멈춰요. 전체 확인을 통과시킨 뒤 다시 해요.
 
 > [!WARNING]
 > `--publish`는 기본 브랜치를 push하므로 그 전에 `pnpm vercel:deploy production --check` 출력에 `Git 자동 배포`가 없어야 해요. 있으면 push가 곧 검사 없는 production 배포가 돼요.
@@ -67,5 +68,5 @@ GitHub `origin` 원격과 `gh auth login`이 필요해요. pro-kit 저장소의 
 ## 관련 문서
 
 - [Vercel 배포와 되돌리기](vercel.md)
-- [dev-cycle 라운드](../concepts/dev-cycle.md)
+- [일 하나가 끝나기까지](../concepts/dev-cycle.md)
 - [명령 모음](../reference/commands.md)

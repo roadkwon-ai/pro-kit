@@ -97,7 +97,7 @@ https://github.com/roadkwon-ai/pro-kit 을 이 폴더에 받고, 그 안의 AGEN
 
 - pro-kit을 `~/projects/pro-kit`에 받고, 프리셋 팩을 그 안의 `packs/nextflix`에 받아요.
 - 준비물(Node, pnpm, git, Docker 또는 Podman)을 확인하고, 없는 것을 설치해요.
-- **빈 프로젝트** `~/projects/nextflix`를 만들고 pro-kit의 규칙, 스킬, 전문 에이전트를 설치해요.
+- **빈 프로젝트** `~/projects/nextflix`를 만들고 pro-kit의 규칙, 스킬, 검토 에이전트를 설치해요.
 - 내 컴퓨터에 [DB](../reference/glossary.md#만들기)(서비스의 데이터를 저장하는 곳)를 켜고, 로그인 정보를 담을 표를 만들어 둬요.
 - 서비스 요청(`넷플릭스 같은…`이 있는 줄부터 끝까지)을 새 프로젝트에 저장하고, 새 폴더에서 이어 갈 **명령 한 줄**을 알려 줘요.
 
@@ -108,7 +108,7 @@ https://github.com/roadkwon-ai/pro-kit 을 이 폴더에 받고, 그 안의 AGEN
 
 <!-- b:clone-readme-image-tip pic="작품 그림" -->
 > [!TIP]
-> 작품 그림은 프리셋 팩에서 받고, 홈 화면 구성은 [구성도](../reference/glossary.md#디자인)(고르기 페이지가 직접 그리는 화면 구성 그림)로 골라요. 그래서 AI로 그릴 그림이 없어요. [시안](../reference/glossary.md#디자인)(완성 화면을 미리 그린 그림)을 그려서 고르고 싶으면 프롬프트에서 `홈 화면 구성은`으로 시작하는 줄을 빼고 보내세요. Codex, Antigravity, Grok Build는 자체 이미지 도구로 그려서 준비할 것이 없어요. Claude Code는 스스로 그리지 못해서 이미지 API 연결이 필요해요. 보내기 전에 유료 OpenAI API 키를 넣거나 ChatGPT 유료 요금제로 Codex CLI에 로그인해 두세요([이미지 그리기](../reference/costs-and-keys.md#이미지-그리기)). 준비하지 않으면 구성도로 만들어요.
+> 작품 그림은 프리셋 팩에서 받고, 홈 화면 구성은 [구성도](../reference/glossary.md#디자인)(고르기 페이지가 직접 그리는 화면 구성 그림)로 골라요. 그래서 AI로 그릴 그림이 없어요. [시안](../reference/glossary.md#디자인)(완성 화면을 미리 그린 그림)을 그려서 고르고 싶으면 프롬프트에서 `홈 화면 구성은`으로 시작하는 줄을 `홈 화면 시안을 세 장 그려서 고르게 해줘.`로 바꿔 보내세요. Codex, Antigravity, Grok Build는 자체 이미지 도구로 그려서 준비할 것이 없어요. Claude Code는 스스로 그리지 못해서 이미지 API 연결이 필요해요. 보내기 전에 유료 OpenAI API 키를 넣거나 ChatGPT 유료 요금제로 Codex CLI에 로그인해 두세요([이미지 그리기](../reference/costs-and-keys.md#이미지-그리기)). 준비하지 않으면 구성도로 만들어요.
 <!-- /b -->
 
 ### 3. 알려 준 한 줄로 이어 가기
@@ -124,11 +124,11 @@ cd ~/projects/nextflix && claude --dangerously-skip-permissions "docs/first-requ
 <!-- /b -->
 
 <!-- b:open-new-folder -->
-**새 프로젝트 폴더에서 열어야 pro-kit의 규칙, 스킬, 전문 에이전트가 모두 켜져요.** 처음 보낸 요청은 에이전트가 저장해 두었으니 다시 쓰지 않아도 돼요. 폴더를 믿을지 물으면 "예"를 고르세요.
+**새 프로젝트 폴더에서 열어야 pro-kit의 규칙, 스킬, 검토 에이전트가 모두 켜져요.** 처음 보낸 요청은 에이전트가 저장해 두었으니 다시 쓰지 않아도 돼요. 폴더를 믿을지 물으면 "예"를 고르세요.
 <!-- /b -->
 
 <!-- b:codex-hooks-line -->
-Codex로 열었다면 대화창에 `/hooks`를 입력해 디자인 검사기 훅과 프로킷 훅(라운드 없는 편집 막기, 스킬 기록)을 믿는다고 확인하세요.
+Codex로 열었다면 대화창에 `/hooks`를 입력해 프로킷 훅(검사하지 않고 끝내려 하면 되돌리는 안전장치)을 믿는다고 확인하세요.
 <!-- /b -->
 
 ![1단계는 작업 폴더에서, 3단계는 새 프로젝트 폴더에서 에이전트를 열어요](assets/where-to-open@2x.webp)
@@ -145,13 +145,11 @@ Codex로 열었다면 대화창에 `/hooks`를 입력해 디자인 검사기 훅
 | 첫 화면 문구 후보 | 마음에 드는 번호. 모르겠으면 `추천대로 해줘` |
 | 디자인 스타일 1\~3위 | `프리셋 팩에 적힌 주소의 스타일로 해줘` |
 | 대표 색을 원본대로 쓸지 바꿀지 | `design-notes.md대로 바꿔줘` |
-| 페이지 목록(사이트맵)과 페이지별 설계 | 빠진 화면이 없으면 `이대로 진행해줘` |
 | 화면 구성 고르기 | 브라우저에 열린 고르기 페이지에서 마음에 드는 카드를 눌러요 |
 | 시안을 그리게 했는데 이미지를 그릴 수 없어서 구성도로 고를지 | `그렇게 해줘. 이미지 없이 고를게` |
-| 점수가 기준에 못 미칠 때 더 다듬을지 | `한 번 더 다듬어줘` 또는 `이대로 둬` |
 | 페이지 전환 효과에 쓸 도구를 설치할지 | `설치해줘` |
 | 외부 스킬의 새 판이 있다며 업데이트할지 | `나중에` |
-| 결과를 직접 보고 확인해 달라 | 알려 준 주소로 둘러본 뒤 `확인했어` |
+| 결과를 직접 보고 확인해 달라 | 알려 준 주소로 둘러본 뒤 `확인했어. 커밋해줘` |
 
 **이렇게 되면 성공**
 - 에이전트가 알려 준 주소를 브라우저로 열면 첫 화면(랜딩)이 보여요. "로그인"을 눌러(아무 이메일과 비밀번호를 넣어도 돼요) 프로필을 고르면 홈으로 가요.
@@ -214,21 +212,21 @@ Codex로 열었다면 대화창에 `/hooks`를 입력해 디자인 검사기 훅
 <details>
 <summary>장마다 쓰는 프로킷 기능 표</summary>
 
-| 장 | 쓰는 프로킷 기능 | 이 장의 라운드에서 일어나는 일 | 더 알아보기 |
+| 장 | 쓰는 프로킷 기능 | 이 장에서 일어나는 일 | 더 알아보기 |
 |---|---|---|---|
-| 1 | PRD, 스킬 구성 고르기, 로컬 DB | 프리셋 팩을 PRD로 읽고 두뇌와 과설계 방지 스킬을 추천해 물어요. 프로젝트를 만들어 로컬 DB와 첫 마이그레이션까지 해요 | [PRD 먼저 정하기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/start/prd.md), [두뇌와 선택 스킬](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/skills/brains.md) |
-| 2 | 기획 문서(`PRODUCT.md`, `GLOSSARY.md`, 사이트맵) | 코드를 바꾸지 않고 문서만 채워요. 사용자가 확인하는 칸이 있어요 | [UI/UX 흐름](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/design/ui-flow.md) |
+| 1 | PRD, 스킬 구성 고르기, 로컬 DB | 프리셋 팩을 PRD로 읽고 두뇌와 과설계 방지 스킬을 추천해 물어요. 프로젝트를 만들어 로컬 DB와 첫 마이그레이션까지 해요 | [PRD 정하기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/start/prd.md), [두뇌와 선택 스킬](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/skills/brains.md) |
+| 2 | 기획 문서(`PRODUCT.md`, `GLOSSARY.md`, 사이트맵) | 코드를 바꾸지 않고 문서만 채워요. 팩에 없는 것만 나에게 물어요 | [UI/UX 흐름](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/design/ui-flow.md) |
 | 3 | `DESIGN.md`, 구성도 고르기 | 팩의 디자인 메모대로 디자인 규칙 파일을 만들고, 홈 화면 구성을 골라요 | [DESIGN.md](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/design/design-md.md) |
-| 4 | 화면 라운드(케이스 B), 화면 리뷰 기록 | 재사용·설정 점검 행(`[design]`)과 구현, 데스크톱·휴대폰 스크린샷, `critique`와 `audit` 점수 기록, 코드 리뷰를 거쳐 내가 확인해요 | [케이스](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/cases.md), [증거와 audit, 사용자 확인](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/audit-and-confirm.md) |
-| 5 | 인증, DB 마이그레이션, 두 계정 격리 테스트, 보안 리뷰 | 새 프로젝트의 첫 서버 라운드라서 테스트 도구(vitest) 설치 행이 맨 앞에 붙어요. 두 계정으로 서로의 프로필을 건드릴 수 없는지 테스트하고, 로그인 파일을 고치니 보안 리뷰가 저절로 붙어요 | [케이스](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/cases.md), [위임 에이전트와 리뷰 에이전트](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/agent-roles.md) |
+| 4 | 화면 만들기, `check`, 남의 눈 | 에이전트가 화면을 직접 만들고, `check`가 여러 너비로 찍어 넘침과 대비, 끊긴 링크를 찾아요. 만들지 않은 에이전트가 코드와 화면을 본 뒤 내가 확인해요 | [일 하나가 끝나기까지](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/dev-cycle.md), [기계 확인과 사용자 확인](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/audit-and-confirm.md) |
+| 5 | 인증, DB 마이그레이션, 두 계정 격리 테스트 | 첫 서버 기능이라 테스트 도구(vitest)부터 설치해요. 두 계정으로 서로의 프로필을 건드릴 수 없는지 테스트하고, 로그인 코드는 한 줄만 바꿔도 다른 에이전트가 읽어 봐요 | [위험한 줄](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/dev-cycle.md#위험한-줄), [글쓴이 하나와 남의 눈](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/agent-roles.md) |
 | 6 | 마이그레이션과 시드 데이터 | 작품 표를 만드는 마이그레이션과 다시 돌려도 겹치지 않는 시드 스크립트를 만들어요. 화면은 그대로이고 값만 DB에서 와요 | [프로킷 스킬](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/skills/prokit-skills.md) |
-| 7\~10 | 기능 라운드(케이스 F): 스펙, 계획 리뷰, 구현, 사용자 흐름 QA | 기능마다 스펙을 보여 주고 확인받은 뒤 만들어요. 프로필 격리 테스트와 어린이 프로필 등급 상한을 매번 다시 검사해요 | [개발 사이클](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/dev-cycle.md) |
-| 11 | 전체 검증, 디자인 리뷰 | 타입, 린트, 빌드, 테스트와 모든 페이지의 화면 검사, 점수와 P0\~P3 문제 목록 | [증거와 audit, 사용자 확인](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/audit-and-confirm.md) |
+| 7\~10 | 기능 하나씩 만들기: 스펙, 테스트, 사용 시나리오 | 기능마다 스펙 한 쪽을 쓰고 이어서 만들어요. 앱을 써 본 시나리오가 `e2e/`에 남아서, 다음 기능을 만들 때도 앞 기능이 그대로 되는지 다시 봐요. 프로필 격리와 어린이 프로필 등급 상한도 매번 검사해요 | [일 하나가 끝나기까지](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/dev-cycle.md) |
+| 11 | 전체 확인, 디자인 리뷰 | 타입, 린트, 빌드, 테스트, 사용 시나리오와 모든 페이지의 화면을 확인하고, 화면을 만들지 않은 에이전트가 찾은 문제를 고쳐요 | [기계 확인과 사용자 확인](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/audit-and-confirm.md) |
 | 12 | 배포와 릴리스 | develop과 운영을 나눠 올려요. 릴리스 노트와 운영 DB 마이그레이션은 내 동의를 받고, 되돌리는 명령도 보고돼요 | [처음 배포하기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/deploy/first-deploy.md), [릴리스](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/deploy/release.md), [Vercel](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/deploy/vercel.md) |
 
 </details>
 
-장마다 라운드(작업 묶음 하나)가 열리고 닫혀요. 라운드는 스펙이나 화면 설계, 구현, 테스트, 리뷰, 내 확인 순서로 흐르고, 에이전트가 단계마다 증거를 대조표에 적어요. 한 라운드가 실제로 어떻게 흘러가는지는 [라운드 한 번 따라가 보기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/round-example.md)에서 예시로 볼 수 있어요.
+기능 하나는 만들기, 검사, 다른 에이전트의 검토, 내 확인 순서로 끝나요. 요청 하나가 실제로 어떻게 흘러가는지는 [일 하나 따라가 보기](https://github.com/roadkwon-ai/pro-kit/blob/main/handbook/concepts/round-example.md)에서 예시로 볼 수 있어요.
 
 ## 시간과 비용
 
@@ -253,7 +251,7 @@ Codex로 열었다면 대화창에 `/hooks`를 입력해 디자인 검사기 훅
 | 리뷰 에이전트 | 크게 고쳤으면 고친 코드를 한 번 더 검토해요 | 약 4\~10분 |
 | 마무리 | 기록, 검사, 커밋. 마지막에 한 번만 해요 | 약 1\~15분 |
 
-**한 군데를 고치면 약 10분, 두 군데면 약 28\~43분이 더 들어요.** 마무리 검토(디자인 리뷰, 리뷰 에이전트, 모든 페이지 다시 확인)를 한 번 더 하면 2\~3시간이 더 들어요. 프리셋을 만들 때 잰 값이고, 내가 결과를 보고 확인하는 시간은 따로예요. [고쳐 달라고 할 때마다 더 드는 시간](../reference/process-and-time.md#고쳐-달라고-할-때마다-더-드는-시간)
+**한 군데를 고치면 약 10분, 두 군데면 약 28\~43분이 더 들어요.** 마무리 검토(디자인 리뷰, 리뷰 에이전트, 모든 페이지 다시 확인)를 한 번 더 하면 2\~3시간이 더 들어요. 프로킷 1판으로 프리셋을 만들 때 잰 값이고, 내가 결과를 보고 확인하는 시간은 따로예요. [고쳐 달라고 할 때마다 더 드는 시간](../reference/process-and-time.md#고쳐-달라고-할-때마다-더-드는-시간)
 
 </details>
 <!-- /b -->
@@ -297,7 +295,9 @@ Codex로 열었다면 대화창에 `/hooks`를 입력해 디자인 검사기 훅
 <details>
 <summary>만든 사람이 실제로 쓴 값</summary>
 
-| 라운드 | 시간 | 토큰 |
+프로킷 1판으로 만들 때 잰 값이에요.
+
+| 한 일 | 시간 | 토큰 |
 |---|---|---|
 | 2\~4장으로 프리셋 만들기(넓히기 전 프리셋 팩, 시안 3장, 4장에서 한 번 끊겨 이어 감) | 약 <!-- v:preset.nextflix.actual.build.time -->2시간 25분<!-- /v --> | 약 <!-- v:preset.nextflix.actual.build.tokens -->500만<!-- /v -->(캐시 포함 약 <!-- v:preset.nextflix.actual.build.cached -->2.5억<!-- /v -->, API 요금 환산 약 <!-- v:preset.nextflix.actual.build.usd -->90<!-- /v -->달러) |
 | 프리셋 팩에 맞춘 고침 | 약 <!-- v:preset.nextflix.actual.fix.time -->75분<!-- /v --> | 약 <!-- v:preset.nextflix.actual.fix.tokens -->110만<!-- /v -->(캐시 포함 약 <!-- v:preset.nextflix.actual.fix.cached -->5,500만<!-- /v -->, 약 <!-- v:preset.nextflix.actual.fix.usd -->20<!-- /v -->달러) |
@@ -306,7 +306,7 @@ Codex로 열었다면 대화창에 `/hooks`를 입력해 디자인 검사기 훅
 | 원래 서비스 조사와 분석(넷플릭스를 둘러보고 화면 설계 메모 쓰기, 로그인 확인을 기다린 시간 포함) | 약 <!-- v:preset.nextflix.prep.research.time -->1시간 22분<!-- /v --> | 약 <!-- v:preset.nextflix.prep.research.tokens -->220만<!-- /v -->(캐시 포함 약 <!-- v:preset.nextflix.prep.research.cached -->6,600만<!-- /v -->, 약 <!-- v:preset.nextflix.prep.research.usd -->39<!-- /v -->달러) |
 | 기획(튜토리얼 설계와 실행 계획) | 약 <!-- v:preset.nextflix.prep.plan.time -->49분<!-- /v --> | 약 <!-- v:preset.nextflix.prep.plan.tokens -->53만<!-- /v -->(캐시 포함 약 <!-- v:preset.nextflix.prep.plan.cached -->1,400만<!-- /v -->, 약 <!-- v:preset.nextflix.prep.plan.usd -->10<!-- /v -->달러) |
 | 프리셋 팩 첫 판(팩 도구, 예시 데이터, 배치도, 그림 104장) | 약 <!-- v:preset.nextflix.prep.pack.time -->1시간 26분<!-- /v --> | 약 <!-- v:preset.nextflix.prep.pack.tokens -->400만<!-- /v -->(캐시 포함 약 <!-- v:preset.nextflix.prep.pack.cached -->7,200만<!-- /v -->, 약 <!-- v:preset.nextflix.prep.pack.usd -->73<!-- /v -->달러) |
-| 프리셋 팩 다듬기(라운드에서 찾은 점을 팩에 되먹임, 에이전트 시간 합) | 약 <!-- v:preset.nextflix.packFix.time -->1시간 7분<!-- /v --> | 약 <!-- v:preset.nextflix.packFix.tokens -->230만<!-- /v -->(캐시 포함 약 <!-- v:preset.nextflix.packFix.cached -->4,900만<!-- /v -->, 약 <!-- v:preset.nextflix.packFix.usd -->42<!-- /v -->달러) |
+| 프리셋 팩 다듬기(만들면서 찾은 점을 팩에 되먹임, 에이전트 시간 합) | 약 <!-- v:preset.nextflix.packFix.time -->1시간 7분<!-- /v --> | 약 <!-- v:preset.nextflix.packFix.tokens -->230만<!-- /v -->(캐시 포함 약 <!-- v:preset.nextflix.packFix.cached -->4,900만<!-- /v -->, 약 <!-- v:preset.nextflix.packFix.usd -->42<!-- /v -->달러) |
 | 조사와 팩까지 더한 합계(Claude, 벽시계. 에이전트 시간인 팩 다듬기는 뺌) | 약 <!-- v:preset.nextflix.all.time -->7시간 15분<!-- /v --> | 약 <!-- v:preset.nextflix.all.tokens -->1,300만<!-- /v -->(캐시 포함 약 <!-- v:preset.nextflix.all.cached -->4.5억<!-- /v -->, 약 <!-- v:preset.nextflix.all.usd -->232<!-- /v -->달러) |
 | 튜토리얼 쓰기 | 세지 않음 | 세지 않음 |
 
@@ -318,9 +318,9 @@ Codex로 열었다면 대화창에 `/hooks`를 입력해 디자인 검사기 훅
 
 ## 만든 기록
 
-- 2026-10-05 기준 pro-kit에 맞춰 썼어요.
-- Nextflix 프리셋은 Claude Code(<!-- v:meta.presetModel -->Opus 5.5<!-- /v -->)에 2\~4장 프롬프트를 그대로 넣어 프리셋 팩만으로 만들었어요. 이때 3장은 시안을 그리는 판(지금 3장 프롬프트의 넷째 줄을 `시안을 그려서 보여 줘.`로 바꾼 것)이었어요. 그 뒤 프리셋 팩을 고친 내용에 맞추려고 한 번 더 손봤어요. 두 라운드에 든 시간과 비용은 [시간과 비용](#시간과-비용)의 "만든 사람이 실제로 쓴 값"에 있어요.
-- 그 뒤 넷플릭스 웹에서 되는 기능을 흉내 내도록 범위를 넓힌 라운드(R4)를 따로 돌렸어요. 게임, 계정 보안, 자막처럼 위 "무엇을 만드나요"에 더한 화면이 이때 들어갔어요. R4는 4장 프롬프트가 아니라 바뀐 프리셋 팩 절을 가리키는 별도 지시로 만들어서, 넓힌 범위를 4장 프롬프트 한 번으로 만드는 것은 확인하지 않았어요.
-- R4는 Codex(gpt-6-astra, ChatGPT 구독 사용량)로 2026-10-05 13:35\~17:35에 했어요(구현, 이름 고침, 최종 화면 검사 포함).
-- 5\~12장은 실행해 확인하지 않았어요. 그래서 5\~12장의 시간과 비용은 예상이에요. 5\~10장에 보여 주는 화면 그림은 R4까지 마친 프리셋 사이트의 같은 화면이에요.
+- 2026-10-05 기준 pro-kit(1판)에 맞춰 썼고, 2027-01에 안내를 2판에 맞게 고쳤어요. 시간과 비용은 1판으로 만들 때의 기록 그대로예요.
+- Nextflix 프리셋은 Claude Code(<!-- v:meta.presetModel -->Opus 5.5<!-- /v -->)에 2\~4장 프롬프트를 그대로 넣어 프리셋 팩만으로 만들었어요. 이때 3장은 시안을 그리는 판(지금 3장 프롬프트의 넷째 줄을 `시안을 그려서 보여 줘.`로 바꾼 것)이었어요. 그 뒤 프리셋 팩을 고친 내용에 맞추려고 한 번 더 손봤어요. 두 작업에 든 시간과 비용은 [시간과 비용](#시간과-비용)의 "만든 사람이 실제로 쓴 값"에 있어요.
+- 그 뒤 넷플릭스 웹에서 되는 기능을 흉내 내도록 범위를 넓히는 작업을 따로 했어요. 게임, 계정 보안, 자막처럼 위 "무엇을 만드나요"에 더한 화면이 이때 들어갔어요. 이 작업은 4장 프롬프트가 아니라 바뀐 프리셋 팩 절을 가리키는 별도 지시로 만들어서, 넓힌 범위를 4장 프롬프트 한 번으로 만드는 것은 확인하지 않았어요.
+- 범위를 넓히는 작업은 Codex(gpt-6-astra, ChatGPT 구독 사용량)로 2026-10-05 13:35\~17:35에 했어요(구현, 이름 고침, 최종 화면 검사 포함).
+- 5\~12장은 실행해 확인하지 않았어요. 그래서 5\~12장의 시간과 비용은 예상이에요. 5\~10장에 보여 주는 화면 그림은 범위를 넓힌 뒤 프리셋 사이트의 같은 화면이에요.
 - 같은 프롬프트라도 결과는 매번 달라요. 튜토리얼 그림과 내 화면이 달라도 정상이에요.

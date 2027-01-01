@@ -22,7 +22,7 @@
 | 운영 중인 Next.js | 개발하고 운영 중인 Next.js 프로젝트예요 | 앱 코드는 두고 새 브랜치에 하네스를 설치해요. 구조 맞추기는 정밀 분석 뒤 Task로 해요 |
 | 전환 | PHP, Django, Rails, Spring, React SPA처럼 다른 언어나 프레임워크로 만든 서비스를 Next.js로 옮겨요 | 새 폴더에 Next.js 프로젝트를 만들고 기존 서비스는 그대로 둔 채 기능 단위로 옮겨요 |
 
-아직 코드가 없는 새 프로젝트는 [PRD 먼저 정하기](prd.md)와 빠른 시작을 따라요. 기존 프로젝트는 PRD가 없어도 돼요. 있으면 함께 주세요. 분석과 추천이 더 정확해져요.
+아직 코드가 없는 새 프로젝트는 [빠른 시작: 서비스 만들기](quickstart-service.md)를 따라요. PRD는 없어도 돼요. 있으면 함께 주세요. 분석과 추천이 더 정확해져요.
 
 ### 유형을 모르겠으면 에이전트가 물어요
 
@@ -33,12 +33,12 @@
 | PRD, 화면 정의서, 디자인 시스템 문서, 프로토타입(HTML, Figma 내보내기, Vite·CRA 시안)만 있고 운영 배포나 실사용자 흔적이 없어요 | 초기 프로젝트 |
 | `package.json`에 `next`가 있고, 배포 설정(Vercel, Docker, CI의 배포 단계), DB 마이그레이션, 운영 환경 변수 흔적이 있어요 | 운영 중인 Next.js |
 | PHP, Django, Rails, Spring, Express, React SPA, Vue처럼 Next.js가 아닌 서비스를 Next.js로 옮기려 해요 | 전환 |
-| 아직 코드가 없고 PRD만 있어요 | 새 프로젝트 |
+| 아직 코드가 없어요(PRD만 있어도 여기예요) | 새 프로젝트 |
 
 신호가 섞이면(예: 배포는 됐지만 실사용자가 없어요) 가까운 두 유형을 추천과 함께 물어요. 초기 분석이 고른 유형과 다르게 나오면 적용하기 전에 근거와 함께 다시 물어요. 예를 들어 운영 중인 Next.js라고 했는데 `next`가 없으면 전환을, 초기 프로젝트라고 했는데 운영 배포 흔적이 있으면 운영 중인 Next.js를 권해요.
 
 > [!NOTE]
-> 이미 프로킷을 쓰는 프로젝트(`.dev-cycle.json`이 있어요)는 도입하지 않아요. 에이전트가 템플릿 갱신 반영(`install.sh --diff`로 차이를 보고 그 프로젝트에서 반영)으로 안내해요.
+> 이미 프로킷을 쓰는 프로젝트(`.dev-cycle.json`이 있어요)는 도입하지 않아요. 에이전트가 새 판으로 올리기(`install.sh <프로젝트> --upgrade`)로 안내해요([기존 프로젝트에 갱신 반영](../templates/update-existing.md)).
 
 ## 흐름
 
@@ -70,7 +70,7 @@ flowchart TD
 4. **맞춤 설정**: 분석과 PRD로 템플릿, 적용 방식, 작업 브랜치, 스킬 구성(두뇌, 과설계 방지 스킬, 추가 스킬, UI 스킬, 응답 방식, 화면 디자인 보조)을 추천해요. 두뇌는 하나를 권하지만 여럿을 고를 수도 있어요([두뇌와 선택 스킬](../skills/brains.md)).
 5. **동의**: 유형별로 한 번 물어요. 예를 들어 운영 중인 프로젝트는 “프로킷을 안전하게 적용하려면 정밀 분석부터 해야 해요. 새 브랜치에 하네스를 설치하고 정밀 분석을 시작할까요?”예요. 하지 않겠다고 하면 아무것도 바꾸지 않고 분석 요약만 남겨요.
 6. **적용**: 초기 프로젝트와 운영 중인 프로젝트에 커밋하지 않은 변경이 있으면 멈추고 알려요. git으로 관리하지 않던 폴더면 첫 커밋 전에 `.env` 같은 비밀값 파일과 `node_modules/`를 `.gitignore`에 넣고 확인받아요. 그다음 유형대로 적용하고 커밋해요. 도입 기록 `docs/prokit/intake.md`와 다음 요청 `docs/first-request.md`도 함께 커밋해요.
-7. **새 세션**: 에이전트가 알려 준 한 줄로 그 프로젝트에서 새 세션을 열어요. 새 세션은 [정밀 분석과 진행 계획](../concepts/project-plan.md)부터 이어 가요.
+7. **새 세션**: 에이전트가 알려 준 한 줄로 그 프로젝트에서 새 세션을 열어요. 새 세션은 [정밀 분석](../concepts/project-plan.md#기존-프로젝트는-분석부터)부터 이어 가요.
 
 ## 초기 분석 요약은 이런 모양이에요
 
@@ -122,18 +122,18 @@ flowchart TD
 - 로컬 DB와 첫 마이그레이션까지 마치고 기본 브랜치에 합쳐요. 운영 전이라 브랜치를 오래 두지 않아요.
 
 ### 운영 중인 Next.js
-- 새 브랜치 `prokit/setup`에 하네스(dev-cycle, 두뇌, 수행·리뷰·분석 에이전트, 편집 막기 같은 훅)만 설치해요. **앱 코드와 배포 설정은 바꾸지 않아요.**
-- Better-T-Stack 구조이고 DB가 Postgres와 Drizzle이면 실제 DB(Neon이나 Supabase)에 맞는 템플릿(`--project-type operating`)을 골라요. 실제 DB가 Supabase면 `prokit-next-supabase`, Neon이나 일반 Postgres면 `prokit-next-neon`이에요. 그렇지 않으면 하네스만 설치하는 `--adopt`로 설치하고, Better-T-Stack 전용 스킬(API, DB, 배포)은 설치하지 않아요. 계층별 경로 규칙은 정밀 분석 뒤 첫 Task에서 이 프로젝트에 맞춰요.
+- 새 브랜치 `prokit/setup`에 하네스(확인 명령과 훅, 고른 두뇌, 리뷰·시험·디자인·분석 에이전트)만 설치해요. **앱 코드와 배포 설정은 바꾸지 않아요.**
+- Better-T-Stack 구조이고 DB가 Postgres와 Drizzle이면 실제 DB(Neon이나 Supabase)에 맞는 템플릿(`--project-type operating`)을 골라요. 실제 DB가 Supabase면 `prokit-next-supabase`, Neon이나 일반 Postgres면 `prokit-next-neon`이에요. 그렇지 않으면 하네스만 설치하는 `--adopt`로 설치하고, Better-T-Stack 전용 스킬(API, DB, 배포)은 설치하지 않아요. 어느 폴더가 화면이고 서버인지는 정밀 분석 뒤 `.dev-cycle.json`에서 이 프로젝트에 맞춰요([설정 읽기](../reference/dev-cycle-config.md#areas-폴더-나누기)).
 - 하네스 커밋을 검토해 기본 브랜치에 합치길 권해요. 도입 브랜치에서 계속할 수도 있어요. 계속했다가 나중에 합치면 기준 브랜치 기록(`.dev-cycle.json`의 `defaultBranch`)을 기본 브랜치로 되돌려요.
-- `dev`·`build` 명령에는 자원 보호 래퍼를 씌우지 않아요. 배포와 CI가 쓰는 명령이라서예요.
-- 라운드가 끝나도 커밋까지만 하고 배포는 하지 않아요.
+- 프로젝트의 검사(lint, 타입 검사, 테스트)를 설치 전과 뒤에 돌려 견줘요. 원래 있던 지적은 고치지 않고 보고에 적어요.
+- 커밋, push, 배포는 내가 말할 때만 해요. `--adopt`로 들였다면 배포는 그 프로젝트의 절차를 따라요.
 
 > [!WARNING]
-> 기본 브랜치에 push하면 기존 배포가 돌 수 있어서 push도 요청할 때만 해요. 배포 방법을 프로킷에 맞출지는 정밀 분석 뒤 첫 Task에서 정해요.
+> 기본 브랜치에 push하면 기존 배포가 돌 수 있어서 push도 요청할 때만 해요. 배포 방법을 프로킷에 맞출지는 정밀 분석 뒤 계획에서 정해요.
 
 ### 전환
 - 새 폴더(기본은 pro-kit 옆)에 Next.js 프로젝트를 만들어요. **기존 코드와 그 배포·CI는 건드리지 않아요.**
-- 새 프로젝트는 기존 코드 경로를 기억해 두고 읽기만 해요(`pnpm dev-cycle status`에 보여요).
+- 새 프로젝트는 기존 코드 경로를 기억해 두고 읽기만 해요(`.dev-cycle.json`의 `legacy.path`).
 - 정밀 분석에서 기능·데이터 대응표, 전환 순서, 기존 서비스를 켜 둔 채 옮기는 방법을 정하고, 진행 계획의 Task마다 옮겨요.
 
 ## 요청 예
@@ -163,8 +163,8 @@ pro-kit 폴더에서 열었다면 Claude Code는 `/prokit-init [프로젝트 경
 
 - [처음 한 시간](first-hour.md)
 - [요청하고 이어 가는 법](ask-well.md)
-- [정밀 분석과 진행 계획](../concepts/project-plan.md)
+- [기획과 진행 계획](../concepts/project-plan.md)
 - [두뇌와 선택 스킬](../skills/brains.md)
 - [설치기](../templates/installer.md)
 - [UI/UX 흐름](../design/ui-flow.md)
-- [PRD 먼저 정하기](prd.md)
+- [PRD 정하기](prd.md)

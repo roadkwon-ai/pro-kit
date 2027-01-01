@@ -39,7 +39,6 @@ import {
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadConfig, noteSkillsChange } from "./dev-cycle.mjs";
 
 const run = (cmd, args, opts = {}) =>
 	spawnSync(cmd, args, { encoding: "utf8", ...opts });
@@ -94,7 +93,7 @@ const SLOTS = [
 		unset: "impeccable",
 	},
 ];
-const GUIDE = ".agents/skills/prokit-dev-cycle/references/brains/README.md";
+const GUIDE = ".agents/skills/prokit-dev-cycle/references/brains.md";
 const SETUP_FLAGS = ["--check", "--with-global"];
 const SETUP_VALUE_FLAGS = [
 	"--brain",
@@ -563,46 +562,52 @@ export function mergeClaudeSettings(
 	return { added, settings: cur };
 }
 
-// Codex 프로젝트 훅(.codex/hooks.json): 라운드 없는 편집(apply_patch)과 이름·포트로 골라 프로세스를 끄는 셸 명령(Bash)을 막고,
-// 셸로 읽은 SKILL.md를 기록한다(Bash).
-// OMX도 이 파일에 쓰므로 다른 항목은 그대로 두고 없는 것만 더한다. Codex는 훅을 세션 cwd에서 셸로
-// 실행하므로, 하위 폴더에서 시작해도 저장소 루트의 스크립트를 부르게 한다.
-const CODEX_HOOKS = [
-	{
-		event: "PreToolUse",
-		matcher: "apply_patch",
-		command:
-			'node "$(git rev-parse --show-toplevel)/scripts/dev-cycle.mjs" edit-guard',
-	},
-	{
-		event: "PreToolUse",
-		matcher: "Bash",
-		command:
-			'node "$(git rev-parse --show-toplevel)/scripts/dev-cycle.mjs" shell-guard',
-	},
-	{
-		event: "PostToolUse",
-		matcher: "Bash",
-		command:
-			'node "$(git rev-parse --show-toplevel)/scripts/dev-cycle.mjs" skill-log',
-	},
+// Codex 프로젝트 훅(.codex/hooks.json): 이벤트마다 같은 명령 하나(dev-cycle hook)를 부른다.
+// OMX도 이 파일에 쓰므로 다른 항목은 그대로 둔다. Codex는 훅을 세션 cwd에서 셸로 실행하므로, 하위 폴더에서 시작해도
+// 저장소 루트의 스크립트를 부르게 한다
+const CODEX_HOOK =
+	'node "$(git rev-parse --show-toplevel)/scripts/dev-cycle.mjs" hook';
+const CODEX_EVENTS = [
+	["SessionStart"],
+	["UserPromptSubmit"],
+	["PreToolUse", "Bash"],
+	["SubagentStart", "prokit-.*"],
+	["SubagentStop", "prokit-.*"],
+	["Stop"],
 ];
+// 1판의 훅 명령. 새 러너에는 없는 하위 명령이라 지운다
+const OLD_HOOK =
+	/dev-cycle\.mjs"? (?:edit-guard|shell-guard|skill-log|shell-log|compact-log|agent-start|agent-stop)$/;
 export function mergeCodexHooks(root, { write = true } = {}) {
 	const p = join(root, ".codex/hooks.json");
 	const cur = existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : {};
 	cur.hooks ??= {};
 	const added = [];
-	for (const { event, matcher, command } of CODEX_HOOKS) {
+	for (const [event, groups] of Object.entries(cur.hooks)) {
+		const kept = groups
+			.map((g) => ({
+				...g,
+				hooks: g.hooks?.filter((h) => !OLD_HOOK.test(h.command ?? "")),
+			}))
+			.filter((g) => g.hooks?.length !== 0);
+		if (JSON.stringify(kept) !== JSON.stringify(groups))
+			added.push(`${event}(옛 훅 정리)`);
+		if (kept.length) cur.hooks[event] = kept;
+		else delete cur.hooks[event];
+	}
+	for (const [event, matcher] of CODEX_EVENTS) {
 		cur.hooks[event] ??= [];
 		if (
-			cur.hooks[event].some((g) => g.hooks?.some((h) => h.command === command))
+			cur.hooks[event].some((g) =>
+				g.hooks?.some((h) => h.command === CODEX_HOOK),
+			)
 		)
 			continue;
 		cur.hooks[event].push({
-			matcher,
-			hooks: [{ type: "command", command, timeout: 10 }],
+			...(matcher ? { matcher } : {}),
+			hooks: [{ type: "command", command: CODEX_HOOK, timeout: 20 }],
 		});
-		added.push(command.split(" ").at(-1));
+		added.push(event);
 	}
 	if (write && added.length) {
 		mkdirSync(dirname(p), { recursive: true });
@@ -1237,7 +1242,7 @@ export function main(argv, root = process.cwd(), platform = process.platform) {
 		out.push(
 			`경고: ${warnings.join("; ")} 설치 실패 → 위 출력을 보고 직접 설치한다 (없어도 dev-cycle은 진행된다)`,
 		);
-	// 구성을 바꿨으면 지금 세션에 다시 불러오는 법을 알리고, 열린 라운드가 있으면 그 라운드에 적는다(라운드를 닫지 않고 이어 간다)
+	// 구성을 바꿨으면 지금 세션에 다시 불러오는 법을 알린다
 	if (
 		!check &&
 		(record ||
@@ -1248,42 +1253,6 @@ export function main(argv, root = process.cwd(), platform = process.platform) {
 		out.push(
 			"세션: Claude Code는 /reload-plugins로 바뀐 플러그인·스킬·훅을 지금 세션에 불러온다(새 세션도 된다). 다시 불러오기 전에는 세션의 스킬 목록·훅 안내가 아니라 .dev-cycle.json과 pnpm skills:check를 따른다",
 		);
-		const todo = join(root, cfg.todoPath ?? "tasks/todo.md");
-		const label = (v) => [v ?? "none"].flat().join(",");
-		const changed =
-			label(picked.brain ?? cfg.brain) !== label(cfg.brain) ||
-			(picked.simplicity ?? cfg.simplicity ?? "none") !==
-				(cfg.simplicity ?? "none") ||
-			label(picked.uiSkill ?? cfg.uiSkill ?? "impeccable") !==
-				label(cfg.uiSkill ?? "impeccable") ||
-			picked.optional.length ||
-			picked.matt.length ||
-			picked.drop.length;
-		// 실패한 설치는 라운드에 적지 않는다(구성이 반쯤 바뀐 채라 exit 2를 보고 다시 실행한다)
-		if (
-			changed &&
-			!failures.length &&
-			existsSync(todo) &&
-			readFileSync(todo, "utf8").includes("<!-- dev-cycle:start ")
-		)
-			try {
-				const before = {
-					brain: cfg.brain,
-					simplicity: cfg.simplicity,
-					uiSkill: cfg.uiSkill,
-				};
-				const after = {
-					brain: picked.brain ?? cfg.brain,
-					simplicity: picked.simplicity ?? cfg.simplicity,
-					uiSkill: picked.uiSkill ?? cfg.uiSkill,
-				};
-				if (noteSkillsChange(root, loadConfig(root), { before, after }))
-					out.push(
-						"라운드: 열린 라운드에 스킬 구성 변경을 적었다 → 닫지 않고 이어 간다. 설치기가 바꾼 파일은 케이스 판정에서 빠지고, 남은 단계 행은 새 구성으로 한다",
-					);
-			} catch (e) {
-				out.push(`경고: 열린 라운드에 구성 변경을 적지 못했다: ${e.message}`);
-			}
 	}
 	if (failures.length) out.push(`실패: ${failures.join("; ")}`);
 	if (check && missing.length) out.push(`누락: ${missing.join("; ")}`);
@@ -1504,7 +1473,7 @@ const ghToken = () =>
 
 const names = (items, ...states) =>
 	items.filter((i) => states.includes(i.state)).map((i) => i.name);
-const NEXT = " → 라운드를 열기 전에 prokit-skills-update 스킬 1절을 따른다";
+const NEXT = " → 다른 일을 시작하기 전에 prokit-skills-update 스킬을 따른다";
 const UPDATE_FLAGS = ["--update", "--check", "--if-due", "--snooze", "--mode"];
 const pending = (i) => ["outdated", "missing"].includes(i.state);
 

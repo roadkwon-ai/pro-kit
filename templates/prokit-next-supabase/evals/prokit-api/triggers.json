@@ -18,5 +18,5 @@
   {"query": "todos 페이지를 서버 컴포넌트로 바꿔줘", "should_trigger": false},
   {"query": "express 서버를 따로 두는 게 나을까? 장단점만", "should_trigger": false},
   {"query": "Auth0랑 Clerk 가격 비교해줘", "should_trigger": false},
-  {"query": "이번 라운드 대조표 close 해줘", "should_trigger": false}
+  {"query": "지금까지 한 일 확인했어. 닫아줘", "should_trigger": false}
 ]

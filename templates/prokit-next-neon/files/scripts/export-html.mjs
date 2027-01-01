@@ -5,28 +5,24 @@
 // 사용법: node scripts/export-html.mjs [--base /<하위 경로>]
 //   --base  GitHub Pages처럼 하위 경로에 올릴 때(예: --base /my-app). 페이지와 이미지 경로 앞에 붙는다.
 // exit: 0 정상, 1 사용법 오류·빌드 실패, 2 비밀값이 결과물에 들어감(html/을 만들지 않는다)
+import { spawnSync } from "node:child_process";
 import {
 	cpSync,
 	existsSync,
+	mkdtempSync,
 	readdirSync,
 	readFileSync,
 	realpathSync,
 	rmSync,
 	writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 // 같은 .env 파서와 키 이름을 쓴다. 둘은 함께 설치된다.
 import { envFiles, KEYS, readEnv } from "./load-keys.mjs";
-import {
-	checkResources,
-	createManagedTemporary,
-	disposeManagedTemporary,
-	runGuarded,
-} from "./resource-guard.mjs";
 
 // 어느 깊이에서든 복사하지 않는 이름. 의존성은 복사본에서 다시 설치한다.
-// .prokit은 원본 실행의 guard lock·기록이라 복사본 guard가 남의 정리 lock을 보고 멈추지 않게 뺀다.
 const SKIP_NAMES = new Set([
 	"node_modules",
 	".next",
@@ -38,20 +34,6 @@ const SKIP_NAMES = new Set([
 ]);
 // 이 경로만 복사하지 않는다(내보낸 결과물)
 const SKIP_PATHS = new Set(["html", join("apps", "web", "out")]);
-// guard가 막은 실행(exit 75)은 명령 실패와 달리 출력이 비어 있으므로 이유를 따로 알린다.
-function guardBlocked(run, label) {
-	if (run.exitCode !== 75) return false;
-	const reasons = [
-		...(run.events ?? []),
-		...(run.before?.reasons ?? []),
-		...(run.after?.reasons ?? []),
-	];
-	console.error(
-		`오류: 자원 guard가 ${label} 실행을 막았다(exit 75): ${reasons.join(", ") || "측정 불완전"}`,
-	);
-	return true;
-}
-
 // 정적 내보내기를 막는 Better-T-Stack 기본 서버 경로: 인증·RPC 핸들러, 서버 세션을 읽는 대시보드
 export const SERVER_ROUTES = [
 	join("apps", "web", "src", "app", "api"),
@@ -65,46 +47,15 @@ const ENV_FILES = ["", "apps/web/", "packages/db/"].flatMap((dir) =>
 	),
 );
 
-export function copyFilter(root, { excludedPaths = [] } = {}) {
-	const excluded = excludedPaths.map((path) => path.replaceAll("/", sep));
+export function copyFilter(root) {
 	return (src) => {
 		const rel = relative(root, src);
 		if (SKIP_PATHS.has(rel)) return false;
 		if (rel.split(sep).some((p) => SKIP_NAMES.has(p) || p === "__pycache__"))
 			return false;
 		if (/\.(?:pyc|pyo)$/i.test(rel)) return false;
-		if (
-			excluded.some((path) => rel === path || rel.startsWith(`${path}${sep}`))
-		)
-			return false;
 		return !existsSync(join(src, "pyvenv.cfg"));
 	};
-}
-
-// resources.roots는 명시한 프로젝트 안 경로만 복사에서 빼는 관찰 등록이다.
-// path 밖의 전역 환경이나 임시 디렉터리에는 내보내기 권한을 주지 않는다.
-export function resourceExcludedPaths(root) {
-	const config = join(root, ".dev-cycle.json");
-	if (!existsSync(config)) return [];
-	try {
-		const roots = JSON.parse(readFileSync(config, "utf8")).resources?.roots;
-		if (!Array.isArray(roots)) return [];
-		return roots
-			.filter(
-				(entry) =>
-					entry &&
-					typeof entry.path === "string" &&
-					["pythonVenv", "nodeModules", "buildCache", "managedTemp"].includes(
-						entry.kind,
-					),
-			)
-			.map((entry) => entry.path)
-			.filter(
-				(path) => !path.startsWith("/") && !path.split(/[\\/]/).includes(".."),
-			);
-	} catch {
-		return [];
-	}
 }
 
 // Better-T-Stack next.config.ts(`const nextConfig` + `export default withVarlock(nextConfig)`)의 export 앞에 덧쓴다.
@@ -242,40 +193,27 @@ export async function main(argv, root = process.cwd()) {
 		return 1;
 	}
 
-	let before;
+	// 복사본은 프로젝트 밖 임시 폴더에 두고, 성공하든 실패하든 지운다
+	const work = mkdtempSync(join(tmpdir(), "prokit-export-"));
 	try {
-		before = await checkResources(root, { kind: "build", isNewHeavy: true });
-	} catch (error) {
-		console.error(`오류: 내보내기 전 자원 측정 실패: ${error.message}`);
-		return 1;
-	}
-	if (before.status === "block" || before.status === "unknown") {
-		console.error(
-			`오류: 내보내기 전 자원 확인 ${before.status}: ${before.reasons.join(", ")}`,
-		);
-		return 1;
-	}
-	// 복사본은 node_modules 밖에 둔다. 실제 handle만 성공·실패 모두에서 폐기한다.
-	let temporary;
-	try {
-		temporary = await createManagedTemporary(root, { runId: "export-html" });
-		return await build(root, temporary.path, base, patched, temporary);
-	} catch (error) {
-		console.error(`오류: 정적 내보내기 자원 준비 실패: ${error.message}`);
-		return 1;
+		return build(root, work, base, patched);
 	} finally {
-		if (temporary)
-			await disposeManagedTemporary(temporary, { artifactTransferred: true });
+		rmSync(work, { recursive: true, force: true });
 	}
 }
 
-async function build(root, work, base, patched, temporaryHandle) {
+const pnpm = (args, cwd, env) =>
+	spawnSync("pnpm", args, {
+		cwd,
+		env,
+		encoding: "utf8",
+		maxBuffer: 64 * 1024 * 1024,
+	});
+function build(root, work, base, patched) {
 	const source = realpathSync(root);
 	cpSync(source, work, {
 		recursive: true,
-		filter: copyFilter(source, {
-			excludedPaths: [...resourceExcludedPaths(source), relative(source, work)],
-		}),
+		filter: copyFilter(source),
 		verbatimSymlinks: true,
 	});
 	for (const r of SERVER_ROUTES)
@@ -291,19 +229,8 @@ async function build(root, work, base, patched, temporaryHandle) {
 	};
 	for (const k of KEYS) delete env[k];
 	console.log("복사본에 의존성 설치 중…");
-	const install = await runGuarded(work, {
-		command: "pnpm",
-		args: ["install", "--prefer-offline"],
-		env,
-		captureOutput: true,
-		captureLimit: 64 * 1024 * 1024,
-		kind: "install",
-		roots: [root, work],
-		isNewHeavy: true,
-		temporaryHandle,
-	});
-	if (guardBlocked(install, "pnpm install")) return 1;
-	if (install.exitCode !== 0) {
+	const install = pnpm(["install", "--prefer-offline"], work, env);
+	if (install.status !== 0) {
 		console.error(
 			`${install.stdout}${install.stderr}`
 				.trim()
@@ -315,18 +242,7 @@ async function build(root, work, base, patched, temporaryHandle) {
 		return 1;
 	}
 	console.log("정적 HTML 빌드 중…");
-	const next = await runGuarded(work, {
-		command: "pnpm",
-		args: ["exec", "next", "build"],
-		cwd: join(work, "apps/web"),
-		env,
-		captureOutput: true,
-		captureLimit: 64 * 1024 * 1024,
-		kind: "build",
-		roots: [root, work],
-		isNewHeavy: true,
-		temporaryHandle,
-	});
+	const next = pnpm(["exec", "next", "build"], join(work, "apps/web"), env);
 	const log = `${next.stdout}${next.stderr}`;
 	// varlock이 빌드 결과에서 비밀값을 찾으면 변수 이름만 알리고 빌드를 멈춘다
 	const varlockLeaks = [
@@ -335,8 +251,7 @@ async function build(root, work, base, patched, temporaryHandle) {
 		),
 	];
 	if (varlockLeaks.length) return leaked(varlockLeaks);
-	if (guardBlocked(next, "next build")) return 1;
-	if (next.exitCode !== 0) {
+	if (next.status !== 0) {
 		console.error(log.trim().split("\n").slice(-40).join("\n"));
 		console.error(
 			"오류: next build 실패. 화면만 프로젝트 규칙(prokit-ui)대로 동적 경로는 generateStaticParams, 서버 전용 API는 쓰지 않았는지 본다",
@@ -350,17 +265,6 @@ async function build(root, work, base, patched, temporaryHandle) {
 	if (!existsSync(join(out, "index.html"))) {
 		console.error(
 			"오류: 정적 결과에 첫 페이지(index.html)가 없다. html/은 만들지 않았다",
-		);
-		return 1;
-	}
-	const after = await checkResources(work, {
-		roots: [root, work],
-		kind: "build",
-		isNewHeavy: true,
-	});
-	if (after.status === "block" || after.status === "unknown") {
-		console.error(
-			`오류: 내보내기 뒤 자원 확인 ${after.status}: ${after.reasons.join(", ")}`,
 		);
 		return 1;
 	}

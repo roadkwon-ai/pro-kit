@@ -35,12 +35,12 @@
 3. 작업 폴더에서 연 에이전트에 붙여 넣어요([처음 한 시간](first-hour.md)).
 4. 프롬프트에 `packs/<이름> 프리셋 팩`이 있으면 에이전트가 pro-kit의 `AGENTS.md`대로 그 팩만 받아요. 직접 받아 둔 zip이 있으면 프롬프트 끝에 `프리셋 팩 zip은 [받은 zip 경로]에 받아 뒀어.` 한 줄을 더해요.
 
-팩은 PRD로도 쓰여서 에이전트가 스킬 구성을 추천하고 물어봐요. 질문과 답하는 법은 <!-- edition:pro -->[빠른 시작: 서비스 만들기](quickstart-service.md#에이전트가-물어보는-것)와<!-- /edition --><!-- edition:ui [처음 한 시간](first-hour.md)과 --> 같아요.
+팩에 서비스 설명과 화면 구성이 들어 있어서 PRD를 따로 쓰지 않아도 돼요. 에이전트가 팩을 읽고 스킬 구성을 추천하고 물어봐요. 질문과 답하는 법은 <!-- edition:pro -->[빠른 시작: 서비스 만들기](quickstart-service.md#에이전트가-물어보는-것)와<!-- /edition --><!-- edition:ui [처음 한 시간](first-hour.md)과 --> 같아요.
 
 **이렇게 되면 성공**
 
 - 에이전트가 `packs/<이름>/`에 팩을 받았다고 알려요(같은 판이면 “이미 받은 판”이라고 해요)
-- 팩을 PRD로 삼아 스킬 구성을 추천하고 물어봐요
+- 팩을 읽고 스킬 구성을 추천하고 물어봐요
 
 ## 팩 받기
 
@@ -140,6 +140,6 @@ node scripts/pack.mjs goru --zip ~/Downloads/goru-pack.zip   # 받아 둔 zip �
 ## 관련 문서
 
 - [빠른 시작: 화면만 만들기](quickstart-screens.md)
-- [PRD 먼저 정하기](prd.md)
+- [PRD 정하기](prd.md)
 - [완성팩 활용과 담당 구분](../design/preset-publication.md)
 - [컨셉으로 화면 만들기와 프리셋 고르기](../../tutorials/samples/README.md#프리셋으로-만들어-보기)

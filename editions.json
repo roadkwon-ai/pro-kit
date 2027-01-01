@@ -40,11 +40,8 @@
 			"templates/prokit-next-neon/files/.agents/skills/prokit-deploy",
 			"templates/prokit-next-neon/files/.agents/skills/prokit-web",
 			"templates/prokit-next-neon/files/.claude/agents/prokit-analyzer.md",
-			"templates/prokit-next-neon/files/.claude/agents/prokit-api-builder.md",
-			"templates/prokit-next-neon/files/.claude/agents/prokit-db-builder.md",
 			"handbook/start/quickstart-service.md",
 			"handbook/start/adopt.md",
-			"handbook/concepts/project-plan.md",
 			"handbook/templates/choose.md",
 			"handbook/deploy/vercel.md",
 			"handbook/deploy/release.md",
@@ -58,9 +55,7 @@
 			"prokit-web",
 			"prokit-next-supabase",
 			"existing-project.md",
-			"prokit-analyzer",
-			"prokit-api-builder",
-			"prokit-db-builder"
+			"prokit-analyzer"
 		],
 		"proPacks": [
 			"nextflix",
@@ -93,7 +88,6 @@
 			"prokit/setup",
 			"intake",
 			"operating",
-			"project-plan",
 			"기존 프로젝트",
 			"운영 중",
 			"클론",

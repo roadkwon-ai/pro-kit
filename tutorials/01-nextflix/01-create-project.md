@@ -3,7 +3,7 @@
 ## 이번 장에서 할 일
 
 <!-- b:clone-create-intro name=nextflix -->
-pro-kit으로 Nextflix 프로젝트를 만들어요. 이 장에서 만드는 건 **빈 프로젝트**예요. 서비스를 담을 틀과 규칙, 스킬, 전문 에이전트, 내 컴퓨터에 켠 [DB](../reference/glossary.md#만들기)(서비스의 데이터를 저장하는 곳)만 들어 있고, 내 서비스는 2\~3장에서 기획과 디자인을 한 뒤 4장부터 화면을 만들어요.
+pro-kit으로 Nextflix 프로젝트를 만들어요. 이 장에서 만드는 건 **빈 프로젝트**예요. 서비스를 담을 틀과 규칙, 스킬, 검토 에이전트, 내 컴퓨터에 켠 [DB](../reference/glossary.md#만들기)(서비스의 데이터를 저장하는 곳)만 들어 있고, 내 서비스는 2\~3장에서 기획과 디자인을 한 뒤 4장부터 화면을 만들어요.
 <!-- /b -->
 
 <!-- b:clone-create-easy-note auth=05-auth-profiles.md -->
@@ -45,7 +45,6 @@ neon 템플릿은 pro-kit의 두 템플릿 가운데 하나예요. 개발할 때
 | 보고에 나오는 할 일 | 언제 하나요 |
 |---|---|
 | 새 세션에서 폴더를 믿을지 묻는 질문에 동의 | 이 장 2단계 |
-| `impeccable hooks on` 실행 | 이 장 2단계 |
 | `GLOSSARY.md`, `docs/domain/project.md` 채우기 | `GLOSSARY.md`는 2장에서 에이전트가 채워요. `docs/domain/project.md`는 화면과 기능을 만들 때 에이전트가 함께 채워요 |
 | [원격 DB](../reference/glossary.md#올리기)(인터넷에 둔 DB) 연결, 배포 준비 | [12장](12-deploy.md)(선택) |
 | 선택 스킬 묶음 설치 | 지금은 넘어가요 |
@@ -70,21 +69,20 @@ neon 템플릿은 pro-kit의 두 템플릿 가운데 하나예요. 개발할 때
 ## 2. 새 폴더에서 에이전트 열기
 
 <!-- b:clone-create-reopen -->
-**새 프로젝트의 규칙, 스킬, 전문 에이전트는 그 폴더에서 에이전트를 열어야 켜져요.** 2장부터는 모두 이 폴더에서 해요. 대화창에 `/exit`(Codex는 `/quit`)를 입력해 닫고, 터미널에 입력하세요.
+**새 프로젝트의 규칙, 스킬, 검토 에이전트는 그 폴더에서 에이전트를 열어야 켜져요.** 2장부터는 모두 이 폴더에서 해요. 대화창에 `/exit`(Codex는 `/quit`)를 입력해 닫고, 터미널에 입력하세요.
 <!-- /b -->
 
-<!-- b:open-with-hooks folder=nextflix -->
+<!-- b:open-agent cd="cd ~/projects/nextflix" -->
 ```bash
 cd ~/projects/nextflix
-.agents/skills/impeccable/scripts/impeccable hooks on
 claude --dangerously-skip-permissions   # Codex는 codex --yolo
 ```
 <!-- /b -->
 
 <!-- b:clone-create-hooks -->
-두 번째 줄은 화면 파일을 고칠 때마다 디자인 검사기가 결과를 알려 주게 켜는 명령이에요. 처음 한 번만 하면 돼요. 폴더를 믿을지 물으면 "예"를 고르세요([폴더를 믿을지 물을 때](../reference/claude-code-and-codex.md#폴더를-믿을지-물을-때)).
+폴더를 믿을지 물으면 "예"를 고르세요([폴더를 믿을지 물을 때](../reference/claude-code-and-codex.md#폴더를-믿을지-물을-때)).
 
-Codex로 열었다면 대화창에 `/hooks`를 입력해 디자인 검사기 훅과 프로킷 훅(라운드 없는 편집 막기, 스킬 기록)을 믿는다고 확인하세요.
+Codex로 열었다면 대화창에 `/hooks`를 입력해 프로킷 훅(검사하지 않고 끝내려 하면 되돌리는 안전장치)을 믿는다고 확인하세요.
 <!-- /b -->
 
 ## 3. (선택) 시안을 그리려면

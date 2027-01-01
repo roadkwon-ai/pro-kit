@@ -221,25 +221,6 @@ test("계산값: 이미지 도구 에이전트, 묻지 않고 진행하는 옵�
   assert.deepEqual(Object.fromEntries(Object.keys(want).map((k) => [k, values.get(k)?.value])), want);
 });
 
-test("자원 정책 값은 두 템플릿의 resource guard 기본값과 .dev-cycle.json resources에서 읽는다", () => {
-  const values = loadValues();
-  const want = {
-    "policy.resource.environmentWarn": "10GiB",
-    "policy.resource.cacheWarn": "20GiB",
-    "policy.resource.cacheBlock": "40GiB",
-    "policy.resource.totalWarn": "40GiB",
-    "policy.resource.totalBlock": "80GiB",
-    "policy.resource.freeWarn": "20GiB",
-    "policy.resource.freeBlock": "10GiB",
-    "policy.resource.fastTimeout": "30초",
-    "policy.resource.fastWorkerTimeout": "10초",
-    "policy.resource.fullTimeout": "5분",
-    "policy.resource.fullWorkerTimeout": "30초",
-  };
-  assert.deepEqual(Object.fromEntries(Object.keys(want).map((key) => [key, values.get(key)?.value])), want);
-  assert.match(values.get("policy.resource.cacheWarn").src, /resource-guard\.mjs DEFAULT_RESOURCE_POLICY \+ \.dev-cycle\.json resources/);
-});
-
 // 표시를 뗀 글: <!-- v:키 -->와 <!-- /v -->만 지운다(홈페이지 sync와 같다)
 const plain = (s) => s.replace(/<!-- (?:v:[\w.-]+|\/v) -->/g, "");
 
@@ -363,13 +344,13 @@ test("first-trouble의 첫 줄(비밀번호)은 trouble-password 묶음과 같�
   assert.ok(blocks.get("first-trouble").body.startsWith(`{{b:trouble-password}}\n`) || blocks.get("first-trouble").body.startsWith(blocks.get("trouble-password").body));
 });
 
-test("계산값 2: 비용 단위, 한글 수사, 케이스 범위, 화면 점수 기준, 선택 스킬 묶음, 팩 수, 프리셋 분야·난이도·디자인 사실", () => {
+test("계산값 2: 비용 단위, 한글 수사, 눈을 부르는 줄 수, 선택 스킬 묶음, 팩 수, 프리셋 분야·난이도·디자인 사실", () => {
   const values = loadValues();
   const want = {
     "cost.tokensPerUsd": "5.5만", "cost.cachedPerUsd": "275만", "cost.multiplier": "2~3", "cost.multiplierModel": "1~2", "cost.multiplierRefine": "1.1~3",
     "cost.feature.time": "15분", "cost.feature.usd": "7", "cost.date": "2026-10-05", "cost.image.tokens": "1.7만",
-    "templates.count.ko": "두", "prokit.skills.count.ko": "열한", "agents.count.ko": "네", "devCycle.cases.count.ko": "여덟", "optional.count": String(OPTIONAL.length),
-    "devCycle.cases.range": "A\\~F·H·L", "devCycle.ui.auditMin": "16", "devCycle.ui.a11yMin": "3",
+    "templates.count.ko": "두", "prokit.skills.count.ko": "아홉", "agents.count.ko": "네", "optional.count": String(OPTIONAL.length),
+    "devCycle.eyes.review": "30", "devCycle.eyes.look": "30", "devCycle.eyes.design": "80",
     "optional.names": OPTIONAL.join(", "), "optional.namesCode": OPTIONAL.map((k) => `\`${k}\``).join(", "),
     "optional.ops.skillsCode.neon": "`vercel-optimize`, `neon-functions`, `neon-object-storage`, `neon-ai-gateway`", "optional.ops.skillsCode.supabase": "`vercel-optimize`",
     "optional.ops.skillsCode.shared": "`vercel-optimize`", "optional.ops.skillsCode.neonOnly": "`neon-functions`, `neon-object-storage`, `neon-ai-gateway`", "optional.ops.count.neon": "4", "optional.ops.count.supabase": "1", "optional.motion.skillsCode": "`vercel-react-view-transitions`", "optional.mobile.skillsCode": "`vercel-react-native-skills`",
@@ -383,7 +364,7 @@ test("계산값 2: 비용 단위, 한글 수사, 케이스 범위, 화면 점수
     "preset.goru.design.comp": "A", "preset.goru.design.compName": "9월 타임라인", "preset.goru.design.color": "홍시색", "preset.goru.design.hexCode": "`#c9421d`",
     "preset.goru.design.images": "5", "preset.goru.design.clicks": "67", "preset.goru.design.critique": "30", "preset.olgot.design.clicks": "2,025",
     "presets.design.first.summary": "Refero Styles 6개, awesome-design-md 2개",
-    "gloss.presetPack": "만들 서비스의 화면 구성, 디자인, 예시 데이터, 그림을 묶어 둔 폴더", "gloss.clonePack": "만들 서비스의 화면 구성, 기능 규칙, 디자인 노트, 예시 데이터, 그림을 묶어 둔 폴더", "gloss.round": "기능 하나를 만들거나 요청한 것을 고치고 확인까지 마치는 작업 묶음",
+    "gloss.presetPack": "만들 서비스의 화면 구성, 디자인, 예시 데이터, 그림을 묶어 둔 폴더", "gloss.clonePack": "만들 서비스의 화면 구성, 기능 규칙, 디자인 노트, 예시 데이터, 그림을 묶어 둔 폴더",
     "gloss.migration": "DB의 표를 만들거나 바꾸는 기록", "gloss.spec": "기능의 범위와 동작을 적은 문서",
     "preset.claudle.dailyLimit": "200", "port.supabasePooler": "6543", "limit.pro5h.plans": "Claude Pro · ChatGPT Plus(Codex)",
     "policy.agentBrowser.cell": "없거나 npm 최신판보다 낮으면 기본으로 최신판을 설치", "preset.goru.pack.tokens": "125만", "presets.pack.tokens.range": "73.4만\\~550만",
@@ -427,38 +408,19 @@ test("README '만들어 본 예시'는 대표 예시 4개(고루, 올곧, PACECR
   assert.deepEqual(cards, ["goru", "olgot", "pacecrew", "nextflix"], why);
 });
 
-test("설치본 prokit-ui/SKILL.md의 화면 점수 기준(기본 N/20, 기본 N/4)이 .dev-cycle.json의 ui.auditMin·ui.a11yMin과 같다", () => {
-  const values = loadValues();
-  const [a, b] = [values.get("devCycle.ui.auditMin").value, values.get("devCycle.ui.a11yMin").value];
-  for (const t of ["prokit-next-neon", "prokit-next-supabase"]) {
-    const skill = read(`templates/${t}/files/.agents/skills/prokit-ui/SKILL.md`);
-    assert.ok(skill.includes(`\`ui.auditMin\`(기본 ${a}/20)`), `${t} auditMin`);
-    assert.ok(skill.includes(`\`ui.a11yMin\`(기본 ${b}/4)`), `${t} a11yMin`);
-  }
-});
-
-test("설치본 AGENTS.md의 선택 스킬 묶음 표가 skills.manifest.json optional(묶음 이름, 스킬)과 같다", () => {
+test("설치본 brains.md가 skills.manifest.json의 선택 묶음, 두뇌, 과설계 방지, UI 스킬을 모두 설명한다", () => {
   for (const t of ["neon", "supabase"]) {
     const dir = `templates/prokit-next-${t}/files`;
-    const optional = JSON.parse(read(`${dir}/skills.manifest.json`)).optional;
-    const rows = [...read(`${dir}/AGENTS.md`).matchAll(/^\| `([\w-]+)` \| [^|]* \| ([^|]*) \| `prokit-[\w-]+` \|(?: <!-- edition:pro -->)?$/gm)].map((m) => [m[1], m[2].match(/`([\w-]+)`/g).map((s) => s.slice(1, -1))]);
-    // 화면 디자인 보조(guide가 있는 묶음)는 AGENTS.md 줄 수 제한 때문에 한 행에 묶는다. 그 행은 묶음 이름만 맞추고 스킬은 guide가 맡는다(템플릿 skills-setup 테스트)
-    const text = read(`${dir}/AGENTS.md`);
-    const grouped = [...text.matchAll(/^\| ((?:`[\w-]+`, )+`[\w-]+`) \| .* \| `prokit-ui` \|$/gm)].flatMap((m) => m[1].match(/`([\w-]+)`/g).map((s) => s.slice(1, -1)));
-    for (const b of grouped) assert.ok(optional[b]?.guide, `${t} ${b}: 묶은 행에는 guide가 있는 묶음만 둔다`);
-    assert.deepEqual([...new Set([...rows.map(([b]) => b), ...grouped])], Object.keys(optional), `${t} 묶음 이름`);
-    for (const [b, def] of Object.entries(optional)) {
-      if (grouped.includes(b)) continue;
-      const want = def.skills.flatMap((s) => s.skills);
-      assert.deepEqual(rows.filter(([name]) => name === b).flatMap(([, skills]) => skills), want, `${t} ${b} 스킬`);
-    }
+    const m = JSON.parse(read(`${dir}/skills.manifest.json`));
+    const text = read(`${dir}/.agents/skills/prokit-dev-cycle/references/brains.md`);
+    const names = ["optional", "brains", "simplicity", "uiSkills"].flatMap((k) => Object.keys(m[k]));
+    assert.deepEqual(names.filter((n) => !text.includes(`\`${n}\``)), [], t);
   }
 });
 
 test("설치본 supabase prokit-db 스킬의 transaction pooler 포트가 doc-values.json ports.supabasePooler와 같다", () => {
   const port = loadValues().get("port.supabasePooler").value;
   const dir = "templates/prokit-next-supabase/files/.agents/skills/prokit-db";
-  assert.ok(read(`${dir}/SKILL.md`).includes(`transaction pooler(${port})`), "SKILL.md");
   assert.ok(read(`${dir}/references/migration-flow.md`).includes(`transaction pooler(${port})`), "migration-flow.md");
 });
 
@@ -1015,10 +977,8 @@ test("Claudle·올곧 쪽 수는 값 표시다(revise-time-detail 묶음, Claudl
   assert.deepEqual(outside.match(/[^\n]{0,20}\b\d+쪽[^\n]{0,10}/g), null);
 });
 
-test("만드는 과정과 걸리는 시간: 초보자 글(라운드 첫 등장은 용어집 링크, R1b 같은 라운드 기호 없음), 레퍼런스 프롬프트는 연습용이라고 밝힌다", () => {
+test("만드는 과정과 걸리는 시간: 초보자 글(R1b 같은 기호 없음), 레퍼런스 프롬프트는 연습용이라고 밝힌다", () => {
   const src = read(PROCESS).replace(/^```[\s\S]*?^```$/gm, "").replace(/^#.*$/gm, "");
-  const first = src.search(/(?<!백그)라운드/);
-  assert.ok(first > 0 && src.slice(first - 1).startsWith("[라운드](glossary.md#만들기)"), src.slice(first - 40, first + 30));
   assert.doesNotMatch(src, /\bR\d+[a-z]?\b/);
   assert.match(read(PROCESS), /원래 서비스와 관계없는 연습용이라고 화면에 밝혀줘/);
 });

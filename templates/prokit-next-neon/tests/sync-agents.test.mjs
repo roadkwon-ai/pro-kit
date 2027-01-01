@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { assignProblems, parseAgent, sync, toAntigravity, toToml } from "../files/scripts/sync-agents.mjs";
+import { parseAgent, sync, toAntigravity, toToml } from "../files/scripts/sync-agents.mjs";
 import { TEMPLATE_FILES } from "./helpers.mjs";
 
 function project() {
@@ -16,42 +16,34 @@ function project() {
 const tomlOk = (file) =>
   spawnSync("python3", ["-c", "import sys,tomllib; tomllib.load(open(sys.argv[1],'rb'))", file]).status === 0;
 
-const AGENTS = ["prokit-analyzer", "prokit-implementer", "prokit-ui-builder", "prokit-api-builder", "prokit-db-builder", "prokit-runtime-checker", "prokit-reviewer", "specialist-reviewer"];
+const AGENTS = ["prokit-analyzer", "prokit-designer", "prokit-reviewer", "prokit-tester"];
 
-test("템플릿 에이전트 여덟 개를 유효한 TOML(Codex)과 md(Antigravity)로 생성한다", () => {
+test("템플릿 에이전트 넷을 유효한 TOML(Codex)과 md(Antigravity)로 생성한다. 시나리오를 쓰는 tester만 파일을 쓴다", () => {
   const root = project();
-  const diffs = sync(root);
+  const { diffs } = sync(root);
+  assert.deepEqual(readdirSync(join(root, ".claude/agents")).sort(), AGENTS.map((a) => `${a}.md`));
   assert.equal(diffs.length, AGENTS.length * 2);
   for (const name of AGENTS) {
     const f = join(root, ".codex/agents", `${name}.toml`);
     assert.ok(tomlOk(f), `${name} TOML 파싱`);
+    assert.match(readFileSync(f, "utf8"), name === "prokit-tester" ? /sandbox_mode = "workspace-write"/ : /sandbox_mode = "read-only"/, name);
+    // Antigravity(.agents/agents): 쓰기 도구가 없는 에이전트는 읽기·검색·명령 도구만 적는다(빼면 도구가 없다)
+    const agy = readFileSync(join(root, `.agents/agents/${name}.md`), "utf8");
+    assert.equal(parseAgent(agy).meta.name, name);
+    assert.match(agy, /^mainAgent: false$/m);
+    assert.match(agy, name === "prokit-tester" ? /^tools:\n {2}- view_file\n {2}- grep_search\n {2}- run_command\n {2}- read_file\n {2}- write_file\n {2}- edit_file$/m : /^tools:\n {2}- view_file\n {2}- grep_search\n {2}- run_command\n---$/m);
+    assert.ok(agy.includes(parseAgent(readFileSync(join(root, `.claude/agents/${name}.md`), "utf8")).body));
   }
-  assert.match(readFileSync(join(root, ".codex/agents/prokit-reviewer.toml"), "utf8"), /sandbox_mode = "read-only"/);
-  assert.match(readFileSync(join(root, ".codex/agents/prokit-analyzer.toml"), "utf8"), /sandbox_mode = "read-only"/, "정밀 분석은 읽기 전용");
-  assert.match(readFileSync(join(root, ".codex/agents/specialist-reviewer.toml"), "utf8"), /sandbox_mode = "read-only"/);
-  for (const name of ["prokit-implementer", "prokit-ui-builder", "prokit-api-builder", "prokit-db-builder", "prokit-runtime-checker"])
-    assert.match(readFileSync(join(root, `.codex/agents/${name}.toml`), "utf8"), /sandbox_mode = "workspace-write"/, `${name}은 파일을 쓴다(실행 확인은 tasks/evidence/에 기록)`);
-  // Antigravity(.agents/agents): 쓰기 도구가 없는 에이전트는 문서에 나온 읽기·검색·명령 도구만, 쓰기 에이전트는 실측한 파일 읽기·쓰기·고치기 도구까지 적는다(빼면 도구가 없다)
-  const reviewer = readFileSync(join(root, ".agents/agents/prokit-reviewer.md"), "utf8");
-  assert.equal(parseAgent(reviewer).meta.name, "prokit-reviewer");
-  assert.match(reviewer, /^mainAgent: false$/m);
-  assert.match(reviewer, /^tools:\n {2}- view_file\n {2}- grep_search\n {2}- run_command$/m);
-  const specialist = readFileSync(join(root, ".agents/agents/specialist-reviewer.md"), "utf8");
-  assert.match(specialist, /^tools:\n {2}- view_file\n {2}- grep_search\n {2}- run_command$/m);
-  const implementer = readFileSync(join(root, ".agents/agents/prokit-implementer.md"), "utf8");
-  assert.match(implementer, /^tools:\n {2}- view_file\n {2}- grep_search\n {2}- run_command\n {2}- read_file\n {2}- write_file\n {2}- edit_file$/m);
-  const src = parseAgent(readFileSync(join(root, ".claude/agents/prokit-implementer.md"), "utf8"));
-  assert.ok(implementer.includes(src.body));
-  assert.deepEqual(sync(root, { check: true }), []);
+  assert.deepEqual(sync(root, { check: true }), { diffs: [], notes: [] });
 });
 
 test("--check: 정본 수정·누락·고아를 잡고 파일은 바꾸지 않는다", () => {
   const root = project();
   sync(root);
   const md = join(root, ".claude/agents/prokit-reviewer.md");
-  writeFileSync(md, readFileSync(md, "utf8").replace("독립 리뷰어", "독립 검토자"));
+  writeFileSync(md, readFileSync(md, "utf8").replace("쓰지 않은 리뷰어", "쓰지 않은 검토자"));
   const before = readFileSync(join(root, ".codex/agents/prokit-reviewer.toml"), "utf8");
-  assert.deepEqual(sync(root, { check: true }), [
+  assert.deepEqual(sync(root, { check: true }).diffs, [
     "불일치: .codex/agents/prokit-reviewer.toml",
     "불일치: .agents/agents/prokit-reviewer.md",
   ]);
@@ -60,11 +52,11 @@ test("--check: 정본 수정·누락·고아를 잡고 파일은 바꾸지 않�
   const orphan = join(root, ".codex/agents/old.toml");
   writeFileSync(orphan, `${before.split("\n")[0]}\nname = "old"\n`);
   writeFileSync(join(root, ".codex/agents/mine.toml"), 'name = "mine"\n');
-  assert.ok(sync(root, { check: true }).includes("고아 생성물: .codex/agents/old.toml"));
+  assert.ok(sync(root, { check: true }).diffs.includes("고아 생성물: .codex/agents/old.toml"));
   const agOrphan = join(root, ".agents/agents/old.md");
   writeFileSync(agOrphan, readFileSync(join(root, ".agents/agents/prokit-reviewer.md"), "utf8"));
   writeFileSync(join(root, ".agents/agents/mine.md"), "---\nname: mine\ndescription: d\n---\n");
-  assert.ok(sync(root, { check: true }).includes("고아 생성물: .agents/agents/old.md"));
+  assert.ok(sync(root, { check: true }).diffs.includes("고아 생성물: .agents/agents/old.md"));
   assert.equal(existsSync(agOrphan), true);
   sync(root);
   assert.equal(existsSync(orphan), false);
@@ -90,6 +82,20 @@ test("tools가 없으면 workspace-write(Antigravity는 쓰기 도구 목록), �
   assert.throws(() => parseAgent("---\nname: x\n---\n본문"), /description/);
 });
 
+test("사람이 쓴 것은 덮지 않는다: 같은 이름의 TOML은 두고 알리고, 머리말 없는 파일은 건너뛰고, 여러 줄 설명을 한 줄로 읽는다", () => {
+  const root = project();
+  writeFileSync(join(root, ".claude/agents/README.md"), "# 이 폴더\n에이전트를 모아 둔다.\n");
+  writeFileSync(join(root, ".claude/agents/mine.md"), "---\nname: mine\ndescription: >-\n  배포 전에\n  비용을 본다\ntools: Read\n---\n본문\n");
+  mkdirSync(join(root, ".codex/agents"), { recursive: true });
+  writeFileSync(join(root, ".codex/agents/prokit-tester.toml"), 'name = "prokit-tester"\n');
+  const { notes } = sync(root);
+  assert.equal(readFileSync(join(root, ".codex/agents/prokit-tester.toml"), "utf8"), 'name = "prokit-tester"\n');
+  assert.match(notes.join("\n"), /건너뜀.*README\.md\n충돌.*prokit-tester\.toml/);
+  assert.match(readFileSync(join(root, ".codex/agents/mine.toml"), "utf8"), /^description = "배포 전에 비용을 본다"$/m);
+  writeFileSync(join(root, ".claude/agents/bad.md"), "---\nname: bad\n---\n본문\n");
+  assert.throws(() => sync(root), /bad\.md: .*description/, "어느 파일인지 알린다");
+});
+
 test("CLI --check 종료 코드", () => {
   const root = project();
   const cli = join(TEMPLATE_FILES, "scripts/sync-agents.mjs");
@@ -106,55 +112,4 @@ test("에이전트 name은 파일 이름으로 안전해야 하고 중복되면 
   assert.equal(existsSync(join(root, "escaped.toml")), false);
   writeFileSync(join(root, ".claude/agents/evil.md"), md("prokit-reviewer"));
   assert.throws(() => sync(root), /중복/);
-});
-
-test("공식 스킬 배치: 템플릿 performers의 에이전트는 모두 있고, 맡은 스킬을 정의에 적으며, 매니페스트에 있는 스킬만 가리킨다", () => {
-  assert.deepEqual(assignProblems(TEMPLATE_FILES), []);
-  const m = JSON.parse(readFileSync(join(TEMPLATE_FILES, "skills.manifest.json"), "utf8"));
-  for (const [skill, agents] of Object.entries(m.performers.skills))
-    for (const a of agents)
-      assert.ok(readFileSync(join(TEMPLATE_FILES, ".claude/agents", `${a}.md`), "utf8").includes(`\`${skill}\``), `${a} 정의에 ${skill}이 없다`);
-  // 수행 에이전트는 공통 규칙(prokit-implementer)과 공식 스킬 읽는 법을 정의에 둔다
-  for (const a of m.performers.agents) {
-    const body = readFileSync(join(TEMPLATE_FILES, ".claude/agents", `${a}.md`), "utf8");
-    assert.match(body, /## 맡는 공식 스킬/, a);
-    assert.match(body, /Read로 `\.agents\/skills\/<이름>\/SKILL\.md`/, a);
-  }
-});
-
-test("공식 스킬 배치: 없는 에이전트·매니페스트에 없는 스킬을 알리고, CLI는 exit 1이다", () => {
-  const root = project();
-  sync(root);
-  writeFileSync(join(root, "skills.manifest.json"), JSON.stringify({ skills: [{ skills: ["shadcn"] }], optional: { motion: { skills: [{ skills: ["vercel-react-view-transitions"] }] } }, performers: { agents: ["prokit-ui-builder", "prokit-ghost"], skills: { shadcn: ["prokit-ui-builder"], "vercel-react-view-transitions": ["prokit-ui-builder"], gone: ["prokit-reviewer", "nobody"] } } }));
-  assert.deepEqual(assignProblems(root), [
-    "performers.agents의 prokit-ghost: .claude/agents/prokit-ghost.md가 없다",
-    "performers.skills의 gone: skills.manifest.json에 없는 스킬이다",
-    "performers.skills의 gone: .claude/agents/nobody.md가 없다",
-    // 에이전트 정의의 공식 스킬 표와 양쪽으로 대조한다
-    "prokit-ui-builder.md의 공식 스킬 표에 없다: vercel-react-view-transitions(performers.skills가 prokit-ui-builder에 맡긴다)",
-    "prokit-reviewer.md의 공식 스킬 표에 있지만 performers.skills가 prokit-reviewer에 맡기지 않는다: shadcn",
-    "prokit-reviewer.md의 공식 스킬 표에 없다: gone(performers.skills가 prokit-reviewer에 맡긴다)",
-  ]);
-  // performers.layers의 에이전트는 계층(B·D·E)과 performers.agents에 있어야 한다
-  writeFileSync(join(root, "skills.manifest.json"), JSON.stringify({ skills: [{ skills: [] }], performers: { agents: ["prokit-ui-builder"], layers: { B: ["prokit-ui-builder", "prokit-other"], X: ["prokit-ui-builder"] }, skills: {} } }));
-  assert.deepEqual(assignProblems(root), [
-    "performers.layers의 B: prokit-other는 계층(B·D·E)과 performers.agents에 있어야 한다",
-    "performers.layers의 X: prokit-ui-builder는 계층(B·D·E)과 performers.agents에 있어야 한다",
-  ]);
-  // prokit-* 연결 표의 맡는 에이전트 칸도 대조한다(배치에 없는 스킬을 에이전트에 맡기거나, 배치와 다른 에이전트를 적으면)
-  const table = (rows) => `# x\n\n| 상황 | 공식 스킬 | 맡는 에이전트 | Main 검수 |\n|---|---|---|---|\n${rows.join("\n")}\n\n## 다음\n`;
-  mkdirSync(join(root, ".agents/skills/prokit-x"), { recursive: true });
-  writeFileSync(join(root, ".agents/skills/prokit-x/SKILL.md"), table(["| a | `shadcn` | `prokit-reviewer`(code) | b |", "| a | `shadcn` | Main | b |", "| a | `vercel-react-view-transitions` (먼저 `shadcn`) | `prokit-ui-builder` | b |"]));
-  writeFileSync(join(root, "skills.manifest.json"), JSON.stringify({ skills: [{ skills: ["shadcn", "next-dev-loop"] }], optional: { motion: { skills: [{ skills: ["vercel-react-view-transitions"] }] } }, performers: { agents: ["prokit-ui-builder"], skills: { shadcn: ["prokit-ui-builder", "prokit-reviewer"], "vercel-react-view-transitions": ["prokit-ui-builder"] } } }));
-  assert.deepEqual(assignProblems(root).filter((p) => p.startsWith("prokit-x")), [
-    "prokit-x의 공식 스킬 연결 표: shadcn 행에 맡는 에이전트가 없다",
-  ]);
-  writeFileSync(join(root, ".agents/skills/prokit-x/SKILL.md"), table(["| a | `next-dev-loop` | `prokit-ui-builder` | b |", "| a | `vercel-react-view-transitions` | `prokit-reviewer`(ui) | b |"]));
-  assert.deepEqual(assignProblems(root).filter((p) => p.startsWith("prokit-x")), [
-    "prokit-x의 공식 스킬 연결 표: next-dev-loop 행이 prokit-ui-builder에 맡기지만 performers.skills에 없는 스킬이라 Main이 읽는다",
-    "prokit-x의 공식 스킬 연결 표: vercel-react-view-transitions 행이 prokit-reviewer에 맡기지만 performers.skills는 prokit-ui-builder에 맡긴다",
-  ]);
-  const r = spawnSync(process.execPath, [join(TEMPLATE_FILES, "scripts/sync-agents.mjs"), "--check"], { cwd: root, encoding: "utf8" });
-  assert.equal(r.status, 1);
-  assert.match(r.stdout, /공식 스킬 배치\(skills\.manifest\.json의 performers\)/);
 });

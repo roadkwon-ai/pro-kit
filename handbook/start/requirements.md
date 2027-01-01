@@ -20,8 +20,7 @@
 | Neon CLI (<!-- v:cli.neon.installCode -->`npm install -g neon`<!-- /v -->) | neon 템플릿에서 원격 DB를 쓸 때. 로컬 개발만 할 때는 없어도 돼요 | <!-- edition:pro -->
 | 원격 Supabase 프로젝트 두 개 (스테이징, 운영) | supabase 템플릿에서 병합 전 검증과 운영 DB를 쓸 때 | <!-- edition:pro -->
 | Vercel CLI (<!-- v:cli.vercel.installCode -->`npm install -g vercel`<!-- /v -->)와 Vercel 계정 | <!-- edition:pro -->develop과 운영에 배포할 때<!-- /edition --><!-- edition:ui Vercel에 배포할 때 --> |
-| ego lite (macOS) | 브라우저로 화면을 확인할 때 먼저 쓰는 도구 |
-| agent-browser CLI | ego lite를 쓸 수 없을 때의 브라우저 확인 도구. <!-- v:policy.agentBrowser.cell -->없거나 npm 최신판보다 낮으면 기본으로 최신판을 설치<!-- /v --> |
+| agent-browser CLI | 에이전트가 브라우저를 다룰 때. 이 도구가 받은 Chrome을 화면 확인에도 써요. <!-- v:policy.agentBrowser.cell -->없거나 npm 최신판보다 낮으면 기본으로 최신판을 설치<!-- /v --> |
 | Chrome과 `puppeteer-core` | UI 스킬 hallmark로 화면을 찍는 검사(`sloplint --render`)를 돌릴 때. `puppeteer-core`는 전역에 설치하거나 프로젝트 밖 폴더에 받고 `HALLMARK_PUPPETEER`로 가리켜요. 없으면 정적 검사만 돌아요 |
 | Bun | 두뇌 gstack을 고를 때 |
 | uv | 두뇌 Spec Kit을 설치할 때만 |
@@ -45,7 +44,7 @@
 | 컨테이너 엔진(Podman 또는 Docker) | 프로그램을 격리된 상자(컨테이너)에 담아 돌리는 프로그램 | 내 컴퓨터 안에 개발용 DB를 띄워서 운영 DB를 건드리지 않고 개발해요 | <!-- edition:pro -->
 | Supabase CLI | Supabase를 내 컴퓨터에서 돌리는 명령 도구 | supabase 템플릿의 로컬 개발 환경을 띄워요 | <!-- edition:pro -->
 | Vercel CLI | Vercel에 서비스를 올리는 명령 도구 | <!-- edition:pro -->develop과 운영에 배포할 때 써요<!-- /edition --><!-- edition:ui Vercel에 배포할 때 써요 --> |
-| ego lite, agent-browser CLI | 에이전트가 브라우저를 열어 화면을 보게 하는 도구 | 만든 화면을 실제로 열어 스크린샷을 찍고 오류를 확인해요 |
+| agent-browser CLI | 에이전트가 브라우저를 명령으로 다루는 도구 | 화면을 찍고 확인할 때 쓸 Chrome을 함께 받아요 |
 
 ## 에이전트에게 확인을 맡기기
 
@@ -90,17 +89,18 @@ Supabase CLI는 없어요. supabase 템플릿을 쓸 때만 필요해요.
 
 ### 브라우저 확인 도구
 
-- macOS에서는 [ego lite](https://lite.ego.app/)를 먼저 써요. 스크린샷을 찍는 동안 ego lite 창이 화면에 보여야 해요.
-- Windows, Linux, CI, Codex 샌드박스처럼 ego lite를 쓸 수 없는 곳에서는 agent-browser CLI를 써요. <!-- v:policy.agentBrowser.yo -->agent-browser CLI는 없거나 npm 최신판보다 낮으면 기본으로 최신판을 설치해요<!-- /v -->.
+- 화면을 찍고 재는 일과 사용 시나리오는 `pnpm dev-cycle check`가 Playwright로 돌려요. 설치기가 프로젝트에 `@playwright/test`를 더하니 따로 준비하지 않아도 돼요.
+- 브라우저는 agent-browser CLI가 받은 Chrome을 쓰고, 없으면 컴퓨터에 설치된 Chrome을 써요. <!-- v:policy.agentBrowser.yo -->agent-browser CLI는 없거나 npm 최신판보다 낮으면 기본으로 최신판을 설치해요<!-- /v -->.
+- WSL2에서는 처음 한 번 `agent-browser install --with-deps`로 Chrome이 쓰는 시스템 라이브러리를 설치해요(비밀번호를 물어요).
 
 ### 전역에만 설치되는 도구
 
-agent-browser CLI, Vercel CLI,<!-- edition:pro --> Neon CLI 또는 Supabase CLI,<!-- /edition --> ego lite는 **프로젝트가 아니라 컴퓨터 전체에 설치돼요.**
+agent-browser CLI, Vercel CLI<!-- edition:pro -->, Neon CLI 또는 Supabase CLI<!-- /edition -->는 **프로젝트가 아니라 컴퓨터 전체에 설치돼요.**
 
 - 두뇌 gstack, OMX CLI(`oh-my-codex`), OpenSpec CLI도 전역이지만 그 두뇌를 고를 때만 설치해요.
 - <!-- v:policy.agentBrowser.yo -->agent-browser CLI는 없거나 npm 최신판보다 낮으면 기본으로 최신판을 설치해요<!-- /v -->.
-- 나머지는 기본 실행에서 없는 것과 설치 명령만 알려 주고, `--with-global`을 주면 ego lite를 뺀 나머지 중 없는 것만 설치해요([설치기와 옵션](../templates/installer.md)).
-- 모두 없어도 dev-cycle은 진행돼요.
+- 나머지는 기본 실행에서 없는 것과 설치 명령만 알려 주고, `--with-global`을 주면 없는 것만 설치해요([설치기와 옵션](../templates/installer.md)).
+- 모두 없어도 일은 진행돼요. Chrome이 하나도 없으면 화면 확인만 하지 못해요.
 
 ### Windows
 

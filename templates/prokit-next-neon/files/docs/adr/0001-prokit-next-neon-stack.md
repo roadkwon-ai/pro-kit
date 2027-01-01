@@ -11,6 +11,6 @@
 - Neon Auth (Managed Better Auth): 인증 상태가 DB 브랜치와 함께 복제되지만 플러그인 목록이 고정되고 Better-T-Stack 생성 범위 밖이다.
 
 ## Consequences
-- 새 프로시저마다 소유권 검사를 빠뜨릴 위험이 있다. dev-cycle D 케이스의 격리 테스트와 `prokit-reviewer(security)`로 막는다.
+- 새 프로시저마다 소유권 검사를 빠뜨릴 위험이 있다. 두 계정 격리 테스트와 `prokit-reviewer`로 막는다.
 - 로컬 Postgres와 Neon의 차이(풀러, 확장 버전, 일시 정지 후 첫 연결)는 로컬에서 드러나지 않는다. 병합 전 Neon 개발 브랜치 적용으로 확인하고, 서버리스 배포에서는 Neon 풀러(`-pooler`) 주소를 쓴다.
 <!-- /edition -->

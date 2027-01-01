@@ -1,68 +1,66 @@
 #!/usr/bin/env node
 // pro-kit 템플릿 설치기. install.sh가 이 파일을 실행한다. prokit-next-neon과 prokit-next-supabase에서 내용이 같다(tests/shared-files.test.mjs).
-// 사용법: install.sh <project-dir> [--diff] [--skip-skills] [--with-global]
+// 사용법: install.sh <project-dir> [--upgrade] [--diff] [--skip-skills] [--with-global]
 //          [--brain <이름|none>] [--simplicity <이름|none>] [--ui-skill <이름|none>] [--matt <스킬>[,…]] [--optional <묶음>[,…]]
 import { spawnSync } from "node:child_process";
 import {
   appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync, symlinkSync, writeFileSync,
 } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readChoices, recordChoices } from "./files/scripts/skills-setup.mjs";
+import { upgrade } from "./upgrade.mjs";
 
 export const TEMPLATE_DIR = dirname(fileURLToPath(import.meta.url));
 export const FILES_DIR = join(TEMPLATE_DIR, "files");
 const MARK_START = "<!-- prokit-template:start -->";
 // bts-starter-kit 시절 설치본의 마커. 이 블록이 있어도 덧붙이지 않는다(옮기는 법은 템플릿 저장소 AGENTS.md의 갱신 절차).
 const LEGACY_MARK_START = "<!-- bts-template:start -->";
-const MERGE_MD = new Set(["AGENTS.md", "CLAUDE.md"]);
+export const MERGE_MD = new Set(["AGENTS.md", "CLAUDE.md"]);
 const IGNORE = new Set([".DS_Store", ".omc"]);
 // 설치기가 첫 복사 뒤 프로젝트 값으로 채우는 파일. 템플릿과 늘 다르므로 "유지(템플릿과 다름)"·--diff에서 뺀다.
-const FILLED = new Set([".dev-cycle.json"]);
-// 프로젝트가 채워 가는 파일(용어집, 서비스 문서, 할 일과 기록 목록). 템플릿은 빈 틀이라 다르면 프로젝트 쪽이 맞다. --diff에서 diff를 보이지 않는다.
-const OWNED = new Set(["GLOSSARY.md", "docs/domain/project.md", "tasks/todo.md", "tasks/archive/README.md"]);
+export const FILLED = new Set([".dev-cycle.json"]);
+// 프로젝트가 채워 가는 파일(용어집, 서비스 문서, 시험 계정 만드는 법). 템플릿은 빈 틀이라 다르면 프로젝트 쪽이 맞다. --diff에서 diff를 보이지 않는다.
+export const OWNED = new Set(["GLOSSARY.md", "docs/domain/project.md", "e2e/rig.mjs"]);
 // 값을 받는 인자. 그대로 skills-setup.mjs에 넘긴다.
 const VALUE_FLAGS = new Set(["--brain", "--simplicity", "--ui-skill", "--matt", "--optional"]);
 // 설치기만 쓰는 값 인자. .dev-cycle.json에 기록한다(projectType, legacy.path).
 // --default-branch: 도입 브랜치(prokit/setup)에서 계속 작업할 때 dev-cycle의 기준 브랜치로 기록한다.
 const OWN_VALUE_FLAGS = new Set(["--project-type", "--legacy", "--default-branch"]);
-const BOOL_FLAGS = new Set(["--diff", "--skip-skills", "--with-global", "--adopt"]);
+const BOOL_FLAGS = new Set(["--diff", "--skip-skills", "--with-global", "--adopt", "--upgrade"]);
 export const PROJECT_TYPES = ["new", "early", "operating", "migration"];
 // --adopt: Better-T-Stack 구조가 아닌 Next.js 프로젝트에는 하네스만 복사한다. AGENTS.md·CLAUDE.md 블록은 adopt/에서 가져온다.
 const ADOPT_DIR = join(TEMPLATE_DIR, "adopt");
-const ADOPT_SKILLS = ["prokit-dev-cycle", "prokit-verify", "prokit-web", "prokit-ui", "prokit-skills-update", "prokit-skills-manage", "prokit-skills-assign"];
-const ADOPT_SCRIPTS = ["dev-cycle", "delegation", "resource-guard", "skills-setup", "sync-agents", "load-keys"];
-const ADOPT_ONLY = new Set(["AGENTS.md", "CLAUDE.md", ".agents/hooks.json", ".dev-cycle.json", "skills.manifest.json", "GLOSSARY.md", "docs/dev-workflow.md", "docs/domain/project.md"]);
+const ADOPT_SKILLS = ["prokit-dev-cycle", "prokit-web", "prokit-ui", "prokit-skills-update", "prokit-skills-manage"];
+const ADOPT_SCRIPTS = ["dev-cycle", "skills-setup", "sync-agents", "load-keys"];
+const ADOPT_ONLY = new Set(["AGENTS.md", "CLAUDE.md", ".agents/hooks.json", ".dev-cycle.json", "skills.manifest.json", "GLOSSARY.md", "docs/domain/project.md", "e2e/rig.mjs"]);
 export function adoptFile(rel) {
   const skill = rel.match(/^\.agents\/skills\/([^/]+)\//)?.[1];
   if (skill) return ADOPT_SKILLS.includes(skill);
-  const script = rel.match(/^scripts\/([^/]+)\.mjs$/)?.[1];
+  const script = rel.match(/^scripts\/([^/]+?)(?:\.mjs$|\/)/)?.[1];
   if (script) return ADOPT_SCRIPTS.includes(script);
-  return /^(\.claude\/agents|tasks|licenses)\//.test(rel) || ADOPT_ONLY.has(rel);
+  return /^(\.claude\/agents|licenses)\//.test(rel) || ADOPT_ONLY.has(rel);
 }
-// adopt 프로젝트의 첫 경로 규칙. 흔한 Next.js 배치로 추정하고, 규칙 밖 코드는 무거운 F로 본다.
-// 정밀 분석 뒤 첫 H Task에서 프로젝트 구조에 맞게 고친다. H 규칙은 템플릿 .dev-cycle.json의 것을 그대로 쓴다.
-export const ADOPT_RULES = [
-  { case: "E", match: "(^|/)(prisma|drizzle|migrations)/|(^|/)schema\\.prisma$", why: "DB 스키마·마이그레이션(추정)" },
-  { case: "D", match: "(^|/)(src/)?(app|pages)/api/|(^|/)(server|trpc)/", why: "서버·API(추정)" },
-  { case: "B", match: "(^|/)(src/)?(app|pages|components|styles)/", why: "화면·UI(추정)" },
-];
-export const ADOPT_F = { case: "F", match: "\\.(ts|tsx|js|jsx|mjs|cjs)$", why: "경로 규칙 밖 코드(정밀 분석 뒤 첫 H Task에서 규칙을 맞춘다)" };
-// 하네스 경로가 넓은 추정 규칙(예: components/)에 먼저 걸리지 않게 H를 앞에 둔다. 루트 package.json은 앱의 의존성 목록이라 작업공간 설정 규칙은 뺀다.
-export const adoptRules = (rules) => [...rules.filter((r) => r.case === "H" && r.why !== "작업공간 설정"), ...ADOPT_RULES, ADOPT_F];
-// auth.config.ts·lib/auth-client.ts·lib/next-auth.ts·app/(auth)/·app/(protected)/도 인증 경로다(보안 리뷰 행이 붙는다).
-export const ADOPT_AUTH = "(^|/)(auth|middleware|proxy)(/|\\.[cm]?[jt]sx?$)|(^|/)(next-)?auth([.-][\\w.-]*)?\\.[cm]?[jt]sx?$|(^|/)\\((auth[\\w-]*|protected)\\)/|(^|/)\\.env\\.schema$";
-const OLD_SETUP =
-  "이 프로젝트의 scripts/skills-setup.mjs는 --brain·--simplicity·--ui-skill·--matt(또는 두뇌 여러 개)를 모르는 옛 판이다 → 템플릿의 scripts/skills-setup.mjs와 skills.manifest.json을 먼저 옮긴 뒤 pnpm skills:setup을 다시 실행한다";
-const USAGE = "사용법: install.sh <project-dir> [--diff] [--skip-skills] [--with-global] [--brain <이름>[,…]|none] [--simplicity <이름|none>] [--ui-skill <이름>[,…]|none] [--matt <스킬>[,…]] [--optional <묶음>[,…]] [--project-type new|early|operating|migration] [--legacy <기존 코드 경로>] [--adopt] [--default-branch <브랜치>]";
+// adopt 프로젝트의 경로. 흔한 Next.js 배치로 짐작한다. 정밀 분석 뒤 프로젝트 구조에 맞게 고친다.
+// auth.config.ts·lib/auth-client.ts·lib/next-auth.ts·app/(auth)/·app/(protected)/도 인증 경로로 본다.
+export const ADOPT_AREAS = {
+  db: "(^|/)(prisma|drizzle|migrations)/|(^|/)schema\\.prisma$",
+  server: "(^|/)(src/)?(app|pages)/api/|(^|/)(server|trpc)/|(^|/)actions?\\.[jt]s$|(^|/)route\\.[jt]s$",
+  ui: "(^|/)(src/)?(app|pages|components|styles)/",
+  auth: "(^|/)(auth|middleware|proxy)(/|\\.[cm]?[jt]sx?$)|(^|/)(next-)?auth([.-][\\w.-]*)?\\.[cm]?[jt]sx?$|(^|/)\\((auth[\\w-]*|protected)\\)/|(^|/)\\.env\\.schema$",
+};
+// 다른 판의 하네스 위에 파일을 섞어 넣지 않는다. 옛 러너에 새 훅을 더하면 모든 셸 명령이 막힌다
+const OTHER_VERSION =
+  "이 프로젝트에는 다른 판의 프로킷 하네스가 있다. 섞어 넣지 않는다 → 커밋한 깨끗한 상태에서 install.sh <프로젝트> --upgrade --diff로 미리 보고 --upgrade로 올린다";
+const USAGE = "사용법: install.sh <project-dir> [--upgrade] [--diff] [--skip-skills] [--with-global] [--brain <이름>[,…]|none] [--simplicity <이름|none>] [--ui-skill <이름>[,…]|none] [--matt <스킬>[,…]] [--optional <묶음>[,…]] [--project-type new|early|operating|migration] [--legacy <기존 코드 경로>] [--adopt] [--default-branch <브랜치>]";
 
-const run = (cmd, args, opts = {}) => spawnSync(cmd, args, { encoding: "utf8", ...opts });
+export const run = (cmd, args, opts = {}) => spawnSync(cmd, args, { encoding: "utf8", ...opts });
 
-// 루트나 한 단계 아래 작업 공간(apps/*, packages/*)의 package.json에 next가 있으면 그 경로를 돌려준다.
+// 루트, 바로 아래 폴더, 작업 공간(apps/*, packages/*)의 package.json에 next가 있으면 그 경로를 돌려준다.
 export function findNext(target) {
-  const nested = ["apps", "packages"].flatMap((d) => {
+  const nested = ["", "apps/", "packages/"].flatMap((d) => {
     try {
-      return readdirSync(join(target, d)).map((n) => `${d}/${n}/package.json`);
+      return readdirSync(join(target, d)).filter((n) => n !== "node_modules").map((n) => `${d}${n}/package.json`);
     } catch {
       return [];
     }
@@ -83,9 +81,10 @@ export function preflight(target, platform = process.platform, node = process.ve
   // 설치기와 스킬은 bash, 심볼릭 링크, Linux·macOS 명령을 전제한다. Windows 셸에서는 pnpm.cmd·npx.cmd부터 띄우지 못한다.
   if (platform === "win32") return { errors: ["Windows에서는 WSL2(Ubuntu) 안에서 실행한다 (템플릿 README의 준비물 절)"], warnings };
   if (!existsSync(target) || !lstatSync(target).isDirectory()) return { errors: [`대상 디렉터리가 없다: ${target}`], warnings };
-  if (run("git", ["rev-parse", "--git-dir"], { cwd: target }).status !== 0) {
-    errors.push("git 저장소가 아니다 (Better-T-Stack 생성 때 --git을 쓰거나 git init을 먼저 한다)");
-  }
+  const top = run("git", ["rev-parse", "--show-toplevel"], { cwd: target });
+  if (top.status !== 0) errors.push("git 저장소가 아니다 (Better-T-Stack 생성 때 --git을 쓰거나 git init을 먼저 한다)");
+  // 확인 명령과 훅은 저장소 루트의 경로로 바뀐 코드를 가른다. 하위 폴더에 설치하면 아무것도 걸리지 않는다
+  else if (realpathSync(top.stdout.trim()) !== realpathSync(target)) errors.push(`git 저장소의 하위 폴더다(루트: ${top.stdout.trim()}). 저장소 루트에 설치한다. 루트에 package.json이 없는 저장소는 아직 지원하지 않는다`);
   try {
     const pkg = JSON.parse(readFileSync(join(target, "package.json"), "utf8"));
     if (!pkg || typeof pkg !== "object" || Array.isArray(pkg)) throw new Error("JSON 객체가 아니다");
@@ -93,7 +92,7 @@ export function preflight(target, platform = process.platform, node = process.ve
     errors.push(`루트 package.json을 읽을 수 없다: ${e.code === "ENOENT" ? "파일 없음" : e.message}`);
   }
   if (adopt) {
-    if (!findNext(target)) errors.push("next 의존성을 찾지 못했다(루트, apps/*, packages/*의 package.json) → Next.js가 아닌 프로젝트는 전환(migration)으로 새 폴더에 만든다");
+    if (!findNext(target)) errors.push("next 의존성을 찾지 못했다(루트, 바로 아래 폴더, apps/*, packages/*의 package.json) → Next.js가 아닌 프로젝트는 전환(migration)으로 새 폴더에 만든다");
   } else {
     const webPkg = join(target, "apps/web/package.json");
     try {
@@ -111,12 +110,12 @@ export function preflight(target, platform = process.platform, node = process.ve
   else if (major < 24) warnings.push(`Node 24 이상을 권장한다 (현재 ${node})`);
   if (run("pnpm", ["--version"]).status !== 0) errors.push("pnpm이 없다");
   for (const p of adopt ? [] : ["packages/db/drizzle.config.ts", "packages/api", "packages/auth"]) {
-    if (!existsSync(join(target, p))) warnings.push(`${p} 없음 — .dev-cycle.json 경로 규칙을 프로젝트에 맞게 고친다`);
+    if (!existsSync(join(target, p))) warnings.push(`${p} 없음 — .dev-cycle.json의 areas를 프로젝트에 맞게 고친다`);
   }
   return { errors, warnings };
 }
 
-function walk(dir, base = dir) {
+export function walk(dir, base = dir) {
   const out = [];
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     if (IGNORE.has(e.name)) continue;
@@ -129,12 +128,21 @@ function walk(dir, base = dir) {
 
 // 운영 중인 프로젝트에는 앱 폴더에 파일을 더하지 않는다(쓰지 않는 제작 표시 컴포넌트).
 const APP_CREDIT = "apps/web/src/components/prokit-credit.tsx";
+export const templateFiles = ({ adopt = false, operating = false } = {}) => walk(FILES_DIR).filter((f) => (!adopt || adoptFile(f)) && !(operating && f === APP_CREDIT));
+export const sourceOf = (rel, adopt) => (adopt && MERGE_MD.has(rel) ? join(ADOPT_DIR, rel) : join(FILES_DIR, rel));
 export function copyFiles(target, { diff = false, adopt = false, operating = false } = {}) {
   const r = { copied: [], appended: [], same: [], kept: [], filled: [], owned: [] };
-  for (const rel of walk(FILES_DIR).filter((f) => (!adopt || adoptFile(f)) && !(operating && f === APP_CREDIT))) {
-    const src = adopt && MERGE_MD.has(rel) ? join(ADOPT_DIR, rel) : join(FILES_DIR, rel);
+  for (const rel of templateFiles({ adopt, operating })) {
+    const src = sourceOf(rel, adopt);
     const dest = join(target, rel);
     if (!existsSync(dest)) {
+      // 끊긴 링크에 쓰면 링크를 따라 프로젝트 밖에 파일이 생긴다
+      if (lstatSync(dest, { throwIfNoEntry: false })) {
+        r.kept.push({ rel: `${rel}(끊긴 링크)`, diff: "" });
+        continue;
+      }
+      // 첫 결정 기록이 이미 있는 프로젝트(옛 이름의 0001)에는 두 번째 0001을 만들지 않는다
+      if (/^docs\/adr\/0001-/.test(rel) && existsSync(dirname(dest)) && readdirSync(dirname(dest)).some((n) => n.startsWith("0001-"))) continue;
       if (!diff) {
         mkdirSync(dirname(dest), { recursive: true });
         copyFileSync(src, dest);
@@ -166,19 +174,6 @@ export function copyFiles(target, { diff = false, adopt = false, operating = fal
   }
   return r;
 }
-
-// bts-starter-kit 시절 이름(bts-* 스킬·에이전트, ADR). 그대로 두고 설치하면 prokit-*와 두 벌이 된다.
-export function legacyPaths(target) {
-  const found = [];
-  for (const [dir, re] of [[".agents/skills", /^bts-/], [".claude/skills", /^bts-/], [".claude/agents", /^bts-.*\.md$/], ["docs/adr", /^0001-bts-/]]) {
-    if (existsSync(join(target, dir))) found.push(...readdirSync(join(target, dir)).filter((n) => re.test(n)).map((n) => `${dir}/${n}`));
-  }
-  return found.sort();
-}
-const legacyWarning = (target) => {
-  const found = legacyPaths(target);
-  return found.length ? [`경고: 옛 이름이 남아 있다: ${found.join(", ")} → prokit-*로 옮기고 참조를 고친다 (템플릿 저장소 AGENTS.md의 갱신 절차)`] : [];
-};
 
 const sameTarget = (a, b) => {
   try {
@@ -225,8 +220,10 @@ export function configureDevCycle(target, { adopt = false } = {}) {
   const cfg = JSON.parse(readFileSync(p, "utf8"));
   if (adopt) {
     cfg.adopt = true;
-    cfg.rules = adoptRules(cfg.rules);
-    cfg.authPaths = ADOPT_AUTH;
+    cfg.areas = ADOPT_AREAS;
+    cfg.checks = [];
+    const dir = dirname(findNext(target) ?? "package.json");
+    if (dir !== ".") cfg.app = { dir };
   }
   const scripts = JSON.parse(readFileSync(join(target, "package.json"), "utf8")).scripts ?? {};
   const found = {};
@@ -243,7 +240,7 @@ export function configureDevCycle(target, { adopt = false } = {}) {
   // `turbo run <s> -F <pkg>` 형태면 그 패키지 스크립트를 pnpm으로 직접 부른다.
   const dbCmd = (s) => {
     const pkg = scripts[s].match(/^turbo run \S+ (?:-F|--filter)[ =](\S+)/)?.[1];
-    return pkg ? `pnpm --filter ${pkg} ${s}` : `pnpm ${s}`;
+    return pkg ? `pnpm --filter ${pkg} ${s}` : `${pm} ${s}`;
   };
   if (scripts["db:generate"]) found.dbGenerate = dbCmd("db:generate");
   if (scripts["db:migrate"]) found.dbMigrate = dbCmd("db:migrate");
@@ -269,19 +266,7 @@ export function recordProject(target, { projectType, adopt, legacy, defaultBranc
   if (JSON.stringify(cfg) !== JSON.stringify(JSON.parse(text))) writeFileSync(p, `${JSON.stringify(cfg, null, text.match(/^([ \t]+)"/m)?.[1] ?? "\t")}\n`);
 }
 
-const RESOURCE_ORIGINALS = ["dev", "dev:web", "build"];
-
-// 첫 설치에서만 Better-T-Stack 명령을 이름 있는 별칭으로 보존한 뒤 guard를 앞에 둔다.
-// 이미 설치된 프로젝트는 원본 명령을 바꾸지 않고 H 라운드에서 명시적으로 전환한다.
-export function isFreshBtsInstall(target) {
-  const agents = join(target, "AGENTS.md");
-  const scripts = JSON.parse(readFileSync(join(target, "package.json"), "utf8")).scripts ?? {};
-  return !existsSync(join(target, ".dev-cycle.json")) &&
-    !(existsSync(agents) && readFileSync(agents, "utf8").includes(MARK_START)) &&
-    !Object.keys(scripts).some((name) => name.startsWith("prokit:"));
-}
-
-export function addScripts(target, { dryRun = false, wrapResources = false, adopt = false } = {}) {
+export function addScripts(target, { dryRun = false, adopt = false } = {}) {
   const p = join(target, "package.json");
   const text = readFileSync(p, "utf8");
   const pkg = JSON.parse(text);
@@ -295,11 +280,6 @@ export function addScripts(target, { dryRun = false, wrapResources = false, adop
     "skills:update": "node scripts/skills-setup.mjs --update",
     "vercel:deploy": "node scripts/vercel-deploy.mjs",
     "export:html": "node scripts/export-html.mjs",
-    "resource:check": "node scripts/resource-guard.mjs check",
-    "resource:run": "node scripts/resource-guard.mjs run",
-    "resource:clean": "node scripts/resource-guard.mjs clean",
-    "delegation:capture": "node scripts/delegation.mjs capture",
-    "delegation:validate": "node scripts/delegation.mjs validate",
     release: "node scripts/release.mjs",
   };
   // adopt는 배포·내보내기·릴리스 스크립트를 복사하지 않으므로 그 명령도 더하지 않는다.
@@ -307,29 +287,30 @@ export function addScripts(target, { dryRun = false, wrapResources = false, adop
   pkg.scripts ??= {};
   const added = Object.keys(want).filter((k) => !(k in pkg.scripts));
   for (const k of added) pkg.scripts[k] = want[k];
-  const wrapped = [];
-  if (wrapResources) {
-    for (const name of RESOURCE_ORIGINALS) {
-      const original = pkg.scripts[name];
-      if (!original) continue;
-      const saved = `prokit:original:${name}`;
-      const guarded = `prokit:resource:${name}`;
-      const kind = name.replace(":", "-");
-      if (pkg.scripts[saved] || pkg.scripts[guarded]) {
-        throw new Error(`${saved} 또는 ${guarded}가 이미 있어 resource 래퍼 전환을 멈췄다`);
-      }
-      pkg.scripts[saved] = original;
-      pkg.scripts[guarded] = `node scripts/resource-guard.mjs run --kind ${kind} -- pnpm run ${saved}`;
-      pkg.scripts[name] = `pnpm run ${guarded}`;
-      wrapped.push(name);
-    }
-  }
-  if ((added.length || wrapped.length) && !dryRun) writeFileSync(p, `${JSON.stringify(pkg, null, indent)}\n`);
-  return { added, wrapped };
+  if (added.length && !dryRun) writeFileSync(p, `${JSON.stringify(pkg, null, indent)}\n`);
+  return added;
+}
+
+// 사용 시나리오(e2e/)와 화면 찍기가 쓰는 Playwright 러너. 브라우저는 agent-browser가 받은 Chrome이나 기기의 Chrome을 쓴다.
+// 반환: 더했으면 "added", 이미 있으면 null, 받지 못했으면 직접 할 명령
+export function ensurePlaywright(target, { dryRun = false } = {}) {
+  const pkg = JSON.parse(readFileSync(join(target, "package.json"), "utf8"));
+  if (pkg.devDependencies?.["@playwright/test"] || pkg.dependencies?.["@playwright/test"]) return null;
+  const has = (f) => existsSync(join(target, f));
+  const yarn1 = has("yarn.lock") && readFileSync(join(target, "yarn.lock"), "utf8").includes("# yarn lockfile v1");
+  const [cmd, ...args] = has("yarn.lock")
+    ? ["yarn", "add", "-D", ...(yarn1 && pkg.workspaces ? ["-W"] : []), "@playwright/test"]
+    : has("bun.lock") || has("bun.lockb")
+      ? ["bun", "add", "-d", "@playwright/test"]
+      : has("package-lock.json")
+        ? ["npm", "install", "-D", "@playwright/test"]
+        : ["pnpm", "add", "-D", ...(has("pnpm-workspace.yaml") ? ["-w"] : []), "@playwright/test"];
+  const command = [cmd, ...args].join(" ");
+  if (dryRun) return command;
+  return run(cmd, args, { cwd: target, timeout: 300_000 }).status === 0 ? "added" : command;
 }
 
 const GITIGNORE = [
-  ["# dev-cycle 증거 파일 (스크린샷 등)", "tasks/evidence/"],
   ["# OMC·OMX·pro-kit 런타임 상태", ".omc/", ".omx/", ".prokit/"],
   // skills-setup이 이 기기 전역의 고르지 않은 두뇌·플러그인을 끄는 개인 설정(기기마다 다르다)
   ["# Claude Code 개인 설정", ".claude/settings.local.json"],
@@ -375,34 +356,20 @@ export function ensureGitignore(target, { dryRun = false, adopt = false } = {}) 
 // 다른 키와 훅은 그대로 두고 없을 때만 더한다. 반환: 더했으면 true, 이미 있으면 false, settings.json을 읽지 못하거나
 // 모양이 예상과 다르면(객체가 아님, hooks가 객체가 아님, 훅 이벤트 값이 배열이 아님) null.
 const KEY_HOOK = 'node "$CLAUDE_PROJECT_DIR/scripts/load-keys.mjs"';
-// PostToolUse 훅: Skill 호출과 SKILL.md Read를 .prokit/skills-used.jsonl에 남긴다. audit이 단계 행 증거의 스킬 이름과 대조한다.
-const LOG_HOOK = 'node "$CLAUDE_PROJECT_DIR/scripts/dev-cycle.mjs" skill-log';
-// PreToolUse 훅: 열린 dev-cycle 라운드 없이 코드·하네스 파일을 Edit·Write로 고치려 하면 막는다.
-const EDIT_HOOK = 'node "$CLAUDE_PROJECT_DIR/scripts/dev-cycle.mjs" edit-guard';
-// PreToolUse 훅: 이름·포트로 골라 끄는 셸 명령(pkill 등)을 막는다. 같은 기기의 다른 프로젝트 서버까지 끄기 때문이다.
-const SHELL_HOOK = 'node "$CLAUDE_PROJECT_DIR/scripts/dev-cycle.mjs" shell-guard';
-// PreCompact 훅: 맥락 압축을 남긴다. audit은 압축 전에 읽은 스킬을 다음 라운드로 이어 세지 않는다.
-const COMPACT_HOOK = 'node "$CLAUDE_PROJECT_DIR/scripts/dev-cycle.mjs" compact-log';
+// 나머지 이벤트는 같은 명령 하나를 부른다. 무엇을 하는지는 scripts/dev-cycle/hooks.mjs에 있다: 지금 상태 알리기, 사용자의 말 남기기,
+// 이름·포트로 골라 끄는 명령 막기, 눈이 시작한 것과 판정 받기, 확인하지 않은 채 끝내려 하면 한 번 되돌리기.
+const CYCLE_HOOK = 'node "$CLAUDE_PROJECT_DIR/scripts/dev-cycle.mjs" hook';
+const cycle = (event, matcher) => ({ event, mark: 'dev-cycle.mjs" hook', entry: { ...(matcher ? { matcher } : {}), hooks: [{ type: "command", command: CYCLE_HOOK, timeout: 20 }] } });
 const HOOKS = [
   { event: "SessionStart", mark: "scripts/load-keys.mjs", entry: { hooks: [{ type: "command", command: KEY_HOOK }] } },
-  { event: "PostToolUse", mark: "dev-cycle.mjs\" skill-log", entry: { matcher: "Skill|Read", hooks: [{ type: "command", command: LOG_HOOK }] } },
-  { event: "PreToolUse", mark: "dev-cycle.mjs\" edit-guard", entry: { matcher: "Edit|Write|MultiEdit|NotebookEdit", hooks: [{ type: "command", command: EDIT_HOOK }] } },
-  { event: "PreToolUse", mark: "dev-cycle.mjs\" shell-guard", entry: { matcher: "Bash", hooks: [{ type: "command", command: SHELL_HOOK }] } },
-  { event: "PreCompact", mark: "dev-cycle.mjs\" compact-log", entry: { hooks: [{ type: "command", command: COMPACT_HOOK }] } },
-  // 같은 명령이 세션 시작도 남긴다. audit은 훅을 더한 뒤 시작한 세션의 읽기만 다음 라운드로 잇는다
-  { event: "SessionStart", mark: "dev-cycle.mjs\" compact-log", entry: { hooks: [{ type: "command", command: COMPACT_HOOK }] } },
+  cycle("SessionStart"),
+  cycle("UserPromptSubmit"),
+  cycle("PreToolUse", "Bash"),
+  cycle("SubagentStart", "prokit-.*"),
+  cycle("SubagentStop", "prokit-.*"),
+  cycle("Stop"),
 ];
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-// 프로젝트의 scripts/dev-cycle.mjs가 모르는 훅 하위 명령. 갱신 반영에서 러너는 덮어쓰지 않으므로, 옛 러너에 새 훅을 넣으면
-// 훅이 사용법 오류로 끝나 모든 Bash·편집 호출이 막힌다. 러너가 아직 없으면(새 설치의 미리 보기) 템플릿 러너로 본다.
-// shortcut: 러너 원문에 cmd === "<하위 명령>" 분기가 있는지로 본다. 러너의 분기 꼴을 바꾸면 이 검사도 바꾼다.
-export function unknownHookCommands(target) {
-  const own = join(target, "scripts/dev-cycle.mjs");
-  const runner = readFileSync(existsSync(own) ? own : join(FILES_DIR, "scripts/dev-cycle.mjs"), "utf8");
-  return [...new Set(HOOKS.map(({ mark }) => mark.match(/dev-cycle\.mjs" (\S+)$/)?.[1]))].filter((c) => c && !runner.includes(`cmd === "${c}"`));
-}
-const STALE_HOOK = (cmds) =>
-  `경고: 이 프로젝트의 scripts/dev-cycle.mjs가 모르는 훅(${cmds.join(", ")})은 .claude/settings.json에 넣지 않는다. 넣으면 훅이 실패해 모든 Bash·편집 호출이 막힌다. 템플릿의 scripts/dev-cycle.mjs를 먼저 옮긴 뒤 다시 실행한다`;
 export function ensureClaudeHook(target, { dryRun = false } = {}) {
   const p = join(target, ".claude/settings.json");
   let cur = {};
@@ -414,10 +381,8 @@ export function ensureClaudeHook(target, { dryRun = false } = {}) {
   if (!isObject(cur) || !(cur.hooks === undefined || isObject(cur.hooks))) return null;
   if (!HOOKS.every(({ event }) => cur.hooks?.[event] === undefined || Array.isArray(cur.hooks[event]))) return null;
   cur.hooks ??= {};
-  const stale = unknownHookCommands(target);
   let added = false;
   for (const { event, mark, entry } of HOOKS) {
-    if (stale.some((c) => mark.endsWith(`" ${c}`))) continue;
     cur.hooks[event] ??= [];
     if (cur.hooks[event].some((g) => g.hooks?.some((h) => h.command?.includes(mark)))) continue;
     cur.hooks[event].push(entry);
@@ -430,16 +395,17 @@ export function ensureClaudeHook(target, { dryRun = false } = {}) {
   }
   return true;
 }
-const HOOK_MANUAL = `.claude/settings.json을 읽지 못했다. hooks.SessionStart에 ${KEY_HOOK}, hooks.PostToolUse(matcher "Skill|Read")에 ${LOG_HOOK}, hooks.PreToolUse(matcher "Edit|Write|MultiEdit|NotebookEdit")에 ${EDIT_HOOK}, hooks.PreToolUse(matcher "Bash")에 ${SHELL_HOOK}, hooks.PreCompact와 hooks.SessionStart에 ${COMPACT_HOOK} 명령을 직접 더하세요`;
+const HOOK_MANUAL = `.claude/settings.json을 읽지 못했다. hooks.SessionStart에 ${KEY_HOOK}와 ${CYCLE_HOOK}, hooks.UserPromptSubmit·Stop과 hooks.PreToolUse(matcher "Bash")·SubagentStart·SubagentStop(matcher "prokit-.*")에 ${CYCLE_HOOK}를 직접 더하세요`;
 
-// git pre-commit 훅: 열린 dev-cycle 라운드나 닫은 라운드 기록 없이 코드·하네스를 커밋하지 못하게 한다(scripts/dev-cycle.mjs guard).
-// 어느 세션·도구가 커밋해도 돈다. 훅은 .git 안에 있어 이 사본에만 있고, 새로 clone한 사본은 release.mjs의 검사가 뒤를 받친다.
+// git pre-commit 훅: 비밀값이 들었거나, 에이전트가 고친 코드가 마지막으로 통과한 check와 다르면 커밋하지 못하게 한다(scripts/dev-cycle.mjs guard).
+// 사람이 고친 커밋에서는 비밀값만 본다. 훅은 .git 안에 있어 이 사본에만 있고, 새로 clone한 사본은 release.mjs의 검사가 뒤를 받친다.
 // core.hooksPath는 바꾸지 않는다(husky·LFS 훅을 끈다). 이미 pre-commit이 있으면 덮어쓰지 않는다.
-// 반환: 더했으면 "added", 이미 걸려 있으면 false, 다른 pre-commit이 있으면 그 경로, git 저장소 루트가 아니면 null.
+// 훅 폴더가 저장소 밖이면(전역 core.hooksPath) 쓰지 않는다. 모든 저장소의 커밋에서 돌게 된다.
+// 반환: 더했으면 "added", 이미 걸려 있으면 false, 직접 더해야 하면 { path, why }, git 저장소 루트가 아니면 null.
 const GUARD_CMD = "node scripts/dev-cycle.mjs guard --staged";
 const GUARD_HOOK = `#!/bin/sh
-# prokit: 열린 dev-cycle 라운드나 닫은 라운드 기록 없이 코드·하네스를 커밋하지 못하게 한다.
-# scripts/dev-cycle.mjs가 없거나 guard를 모르는 옛 판이면 건너뛴다.
+# prokit: 에이전트가 고친 코드를 확인(dev-cycle check)하지 않고 커밋하지 못하게 한다.
+# scripts/dev-cycle.mjs가 없거나 guard를 모르는 판이면 건너뛴다.
 grep -qs '"guard"' scripts/dev-cycle.mjs || exit 0
 exec ${GUARD_CMD}
 `;
@@ -447,8 +413,14 @@ export function ensureGitHook(target, { dryRun = false } = {}) {
   const top = run("git", ["rev-parse", "--show-toplevel"], { cwd: target });
   // 상위 저장소의 하위 폴더면 훅이 저장소 루트에서 돌아 scripts/dev-cycle.mjs를 찾지 못한다.
   if (top.status !== 0 || realpathSync(top.stdout.trim()) !== realpathSync(target)) return null;
-  const p = resolve(target, run("git", ["rev-parse", "--git-path", "hooks"], { cwd: target }).stdout.trim(), "pre-commit");
-  if (existsSync(p)) return readFileSync(p, "utf8").includes(GUARD_CMD) ? false : p;
+  const dir = resolve(target, run("git", ["rev-parse", "--git-path", "hooks"], { cwd: target }).stdout.trim());
+  const common = resolve(target, run("git", ["rev-parse", "--git-common-dir"], { cwd: target }).stdout.trim());
+  // husky 9는 .husky/_를 다시 만든다. 사람이 고치는 훅은 그 위 폴더에 있다
+  const p = join(dir.endsWith(`${sep}.husky${sep}_`) ? dirname(dir) : dir, "pre-commit");
+  if (existsSync(p) && readFileSync(p, "utf8").includes(GUARD_CMD)) return false;
+  const inside = (root) => dir.startsWith(root + sep);
+  if (!inside(common) && !inside(resolve(target))) return { path: p, why: "git 훅 폴더가 저장소 밖(core.hooksPath)이라 쓰지 않았다. 이 저장소에서만 도는 훅에" };
+  if (existsSync(p) || p !== join(dir, "pre-commit")) return { path: p, why: "pre-commit 훅은 프로젝트의 것이라 덮어쓰지 않았다. 그 훅에" };
   if (!dryRun) {
     mkdirSync(dirname(p), { recursive: true });
     writeFileSync(p, GUARD_HOOK, { mode: 0o755 });
@@ -457,9 +429,9 @@ export function ensureGitHook(target, { dryRun = false } = {}) {
 }
 const gitHookLines = (h, dryRun) =>
   h === "added"
-    ? [`git pre-commit 훅${dryRun ? " 추가 예정" : " 추가"}: ${GUARD_CMD} (열린 라운드나 닫은 라운드 기록 없이 코드·하네스를 커밋하지 못하게 한다)`]
-    : typeof h === "string"
-      ? [`경고: pre-commit 훅이 이미 있어(${h}) 덮어쓰지 않았다. 그 훅에 \`${GUARD_CMD}\` 한 줄을 더한다`]
+    ? [`git pre-commit 훅${dryRun ? " 추가 예정" : " 추가"}: ${GUARD_CMD} (에이전트가 고친 코드를 확인하지 않고 커밋하지 못하게 한다)`]
+    : h?.path
+      ? [`경고: ${h.why} \`${GUARD_CMD}\` 한 줄을 더한다 (${h.path})`]
       : [];
 
 // 벤더 스킬은 upstream 원본이다. `pnpm check`(biome check --write .)가 고쳐 쓰면 skills-lock.json의 contentHash와 어긋난다.
@@ -469,10 +441,9 @@ const gitHookLines = (h, dryRun) =>
 // 마이그레이션(drizzle-kit), schema/auth.ts(`auth:generate`), src/env.ts(varlock이 설치·실행 때마다 다시 씀)는 생성물이라
 // 포맷해도 다시 생성하면 지적이 돌아온다. html/(pnpm export:html이 만든 정적 사이트)은 빌드 결과물이다.
 // .well-known/workflow/는 Workflow SDK가 앱 안에 만드는 생성물이다.
-// 마크다운: Biome 2.6부터 표를 칸 너비로 맞추는데, dev-cycle이 tasks/todo.md에 쓰는 대조표와 AGENTS.md 표의 edition 주석 칸이 매번 다시 바뀌어 lint가 실패한다.
+// 마크다운: Biome 2.6부터 표를 칸 너비로 맞추는데, dev-cycle이 고쳐 쓰는 tasks/plan.md의 표와 AGENTS.md 표의 edition 주석 칸이 매번 다시 바뀌어 lint가 실패한다.
 const BIOME_IGNORES = [
   "!.agents/skills", "!.agents/agents", "!skills-lock.json", "!**/.omc", "!**/.omx", "!**/.prokit", "!**/.impeccable", "!**/.hallmark", "!**/.tastemaker", "!.claude", "!.codex",
-  "!tasks/evidence",
   "!packages/db/src/migrations", "!packages/db/src/schema/auth.ts", "!apps/web/src/env.ts", "!packages/db/src/env.ts",
   "!html", "!**/.well-known/workflow", "!**/*.md",
 ];
@@ -489,7 +460,15 @@ export function ensureBiomeConfig(target, { dryRun = false, extra = [], adopt = 
   const text = readFileSync(p, "utf8");
   const cfg = JSON.parse(text);
   // adopt: 그 프로젝트의 Biome 설정은 두고 하네스·벤더 파일만 뺀다. files.includes가 없는 Biome 1 설정은 직접 넣게 한다.
-  if (adopt && (cfg.files?.ignore || /schemas\/1\./.test(cfg.$schema ?? ""))) return "manual";
+  // 판 번호가 없는 설정은 설치된 Biome의 판과 1판에만 있던 키로 가린다.
+  const installed = (() => {
+    try {
+      return JSON.parse(readFileSync(join(target, "node_modules/@biomejs/biome/package.json"), "utf8")).version;
+    } catch {
+      return "";
+    }
+  })();
+  if (adopt && (cfg.files?.ignore || cfg.organizeImports || /schemas\/1\./.test(cfg.$schema ?? "") || installed.startsWith("1."))) return "manual";
   cfg.files ??= {};
   cfg.files.includes ??= ["**"];
   const added = [...(adopt ? BIOME_ADOPT_IGNORES : BIOME_IGNORES), ...extra].filter((g) => !cfg.files.includes.includes(g));
@@ -555,6 +534,22 @@ export function ensureTurboProxyEnv(target, { dryRun = false } = {}) {
   return "added";
 }
 
+// Better-T-Stack의 build 출력(.next/**)에는 개발 서버가 쓰는 .next/dev도 들어 있다. 빌드 캐시를 되돌릴 때 도는 개발 서버의 파일을 옛것으로
+// 덮어 화면이 404나 옛 코드로 보이고(2026-12-31 실측), 캐시도 그만큼 커진다. 반환은 ensureTurboAgentGuidance와 같다.
+export function ensureTurboDevOutput(target, { dryRun = false } = {}) {
+  const p = join(target, "turbo.json");
+  if (!existsSync(p)) return null;
+  const text = readFileSync(p, "utf8");
+  const next = text.replace(/"outputs"\s*:\s*\[[^\]]*\]/g, (out) => {
+    if (!out.includes('".next/**"') || out.includes('"!.next/dev/**"')) return out;
+    const at = out.includes('"!.next/cache/**"') ? '"!.next/cache/**"' : '".next/**"';
+    return out.replace(at, `${at}, "!.next/dev/**"`);
+  });
+  if (next === text) return null;
+  if (!dryRun) writeFileSync(p, next);
+  return "added";
+}
+
 const TURBO_PROXY_MANUAL = `turbo.json globalPassThroughEnv에 ${TURBO_PROXY_ENV.join(", ")}를 직접 더하세요 (프록시 뒤에서 빌드가 글꼴을 받게)`;
 const TURBO_MANUAL = 'turbo.json에 "agentGuidance": false를 직접 추가하세요 (turbo가 AGENTS.md에 규칙 블록을 쓰지 않게)';
 
@@ -562,7 +557,7 @@ const TURBO_MANUAL = 'turbo.json에 "agentGuidance": false를 직접 추가하�
 // 고쳐 쓰면 skills-lock.json의 contentHash와 템플릿 원본에서 어긋나므로 globalIgnores로 뺀다.
 // shortcut: create-next-app 16 flat config처럼 `globalIgnores([`가 있을 때만 그 배열 앞에 넣는다. 다른 모양은 "manual"로 알린다.
 // 반환: 더한 패턴(이미 다 있으면 []), 넣을 자리를 못 찾았으면 "manual", ESLint 설정이 없으면 null.
-export const ESLINT_IGNORES = [".agents/**", ...ADOPT_SCRIPTS.map((s) => `scripts/${s}.mjs`)];
+export const ESLINT_IGNORES = [".agents/**", ...ADOPT_SCRIPTS.map((s) => `scripts/${s}.mjs`), "scripts/dev-cycle/**", "e2e/rig.mjs"];
 export function ensureEslintIgnores(target, { dryRun = false } = {}) {
   const name = ["mjs", "js", "cjs", "ts", "mts", "cts"].map((x) => `eslint.config.${x}`).find((f) => existsSync(join(target, f)));
   if (!name) {
@@ -584,7 +579,7 @@ export function ensureEslintIgnores(target, { dryRun = false } = {}) {
 const ESLINT_MANUAL = `ESLint 설정에 무시 경로(${ESLINT_IGNORES.join(", ")})를 직접 추가하세요 (벤더 스킬과 하네스 스크립트를 검사하면 lint가 실패한다)`;
 
 // adopt에서 프로젝트 Biome이 검사하지 않게 할 하네스·벤더 파일(설치기가 복사하고 Biome 형식이 그 프로젝트와 다를 수 있다).
-const BIOME_ADOPT_IGNORES = ["!.agents", "!.claude", "!.codex", "!skills-lock.json", "!skills.manifest.json", "!.dev-cycle.json", "!tasks", ...ADOPT_SCRIPTS.map((s) => `!scripts/${s}.mjs`)];
+const BIOME_ADOPT_IGNORES = ["!.agents", "!.claude", "!.codex", "!skills-lock.json", "!skills.manifest.json", "!.dev-cycle.json", "!tasks", ...ADOPT_SCRIPTS.map((s) => `!scripts/${s}.mjs`), "!scripts/dev-cycle", "!e2e/rig.mjs"];
 const adoptBiomeWarning = (target, biome) =>
   biome === "manual" || (biome === null && existsSync(join(target, "biome.jsonc")))
     ? [`경고: Biome 설정의 검사 대상에서 하네스·벤더 파일(${BIOME_ADOPT_IGNORES.map((g) => g.slice(1)).join(", ")})을 직접 빼세요 (그대로 두면 설치만으로 lint가 실패한다)`]
@@ -593,6 +588,19 @@ const jsoncWarning = (target, biome) =>
   biome === null && existsSync(join(target, "biome.jsonc"))
     ? [`경고: biome.jsonc에 files.includes(${BIOME_IGNORES.join(", ")})와 overrides(${SHADCN_A11Y.join(", ")}: a11y 3개 끔)를 직접 추가하세요`]
     : [];
+
+// 프로젝트의 Biome 형식이 템플릿과 다르면 하네스 파일을 고쳐 쓰지 않고 검사에서 뺀다. 고쳐 쓰면 다시 설치하거나 올릴 때마다
+// 프로젝트가 고친 파일로 보인다. 형식이 같으면(Better-T-Stack 기본값) 빼지 않는다
+const HARNESS_FILE = /^(?:scripts\/|skills\.manifest\.json$)/;
+function harnessIgnores(target) {
+  const bin = join(target, "node_modules/.bin/biome");
+  const files = templateFiles().filter((f) => HARNESS_FILE.test(f) && existsSync(join(target, f)));
+  if (!existsSync(bin) || !files.length) return [];
+  const r = run(bin, ["format", "--no-errors-on-unmatched", ...files], { cwd: target });
+  return r.status !== 0 && /would have printed|Formatter would/i.test(`${r.stdout}${r.stderr}`)
+    ? [...new Set(files.map((f) => `!${f.replace(/^(scripts\/dev-cycle)\/.*/, "$1")}`))]
+    : [];
+}
 
 export function formatWithBiome(target, rels) {
   const bin = join(target, "node_modules/.bin/biome");
@@ -706,85 +714,95 @@ export function main(argv) {
     ...(defaultBranch ? [`defaultBranch ${defaultBranch}`] : []),
   ];
   const diff = flags.has("--diff");
-  // adopt는 Better-T-Stack 명령이 없으므로 resource 래퍼, biome·turbo 설정, Biome 포맷을 하지 않는다.
-  // 운영 중인 프로젝트(operating)는 dev·build가 배포와 CI에 쓰이므로 래퍼를 씌우지 않는다(H 라운드에서 증거와 함께 바꾼다).
-  const freshBts = !adopt && projectType !== "operating" && isFreshBtsInstall(target);
   const operating = (projectType ?? recordedType) === "operating";
-  const files = copyFiles(target, { diff, adopt, operating });
+  // 다른 판 위에는 --upgrade로만 올린다. --diff만 주면 지금처럼 차이를 보여 준다
+  const runner = join(target, "scripts/dev-cycle.mjs");
+  const other = existsSync(runner) && !readFileSync(runner).equals(readFileSync(join(FILES_DIR, "scripts/dev-cycle.mjs")));
+  let raised = null;
+  if (flags.has("--upgrade")) {
+    try {
+      raised = upgrade(target, { dryRun: diff, adopt, operating });
+    } catch (e) {
+      raised = { error: `올리다 멈췄다: ${e.message}${diff ? "" : " → 하네스가 반쯤 바뀌었을 수 있다. git checkout -- . 로 되돌리고 원인을 고친 뒤 다시 한다(새로 생긴 파일은 남아도 된다)"}` };
+    }
+    if (raised.error) {
+      console.error(`오류: ${raised.error}`);
+      return 1;
+    }
+    console.log(raised.lines.join("\n"));
+  } else if (other && !diff) {
+    console.error(`오류: ${OTHER_VERSION}`);
+    return 1;
+  }
+  // 올릴 때는 앱 폴더에 파일을 더하지 않는다. 바꾸기로 한 파일은 위에서 알렸으니 미리 보기에서 차이를 되풀이하지 않는다
+  const files = copyFiles(target, { diff, adopt, operating: operating || raised !== null });
+  if (diff && raised) files.kept = files.kept.filter((k) => !raised.replaced.includes(k.rel));
   // early: 옮겨 둔 프로토타입(prototype/)은 참고 자료라 Biome 검사에서 뺀다.
   const biomeExtra = projectType === "early" ? ["!prototype"] : [];
   const kept = files.kept.map((k) => k.rel).join(", ") || "없음";
-  // 템플릿 파일은 덮어쓰지 않으므로, 옛 판 skills-setup.mjs가 남으면 --brain 등을 조용히 무시한다.
-  // 두뇌를 여럿 고르면 배열로 기록하는데, 그 전 판(multi: true가 없는 판)은 배열을 모르는 이름으로 본다.
-  const setupText = files.kept.some((k) => k.rel === "scripts/skills-setup.mjs")
-    ? readFileSync(join(target, "scripts/skills-setup.mjs"), "utf8")
-    : null;
-  const oldSetup =
-    setupText !== null &&
-    (((choices.length > 0 || picked.matt.length > 0) && !setupText.includes('"--brain"')) ||
-      (Array.isArray(picked.brain) && !setupText.includes("multi: true")) ||
-      ("uiSkill" in picked && !setupText.includes('"--ui-skill"')))
-      ? [`경고: ${OLD_SETUP}`]
-      : [];
   if (diff) {
-    // 미리 보기: 파일을 쓰지 않고 차이와 더할 항목만 보여 준다. 반영은 그 프로젝트의 dev-cycle 라운드에서 한다.
+    // 미리 보기: 파일을 쓰지 않고 차이와 더할 항목만 보여 준다.
     const biome = ensureBiomeConfig(target, { dryRun: true, extra: adopt ? [] : biomeExtra, adopt });
     const turbo = adopt ? null : ensureTurboAgentGuidance(target, { dryRun: true });
     const proxy = adopt ? null : ensureTurboProxyEnv(target, { dryRun: true });
+    const devOutput = ensureTurboDevOutput(target, { dryRun: true });
+    const playwright = ensurePlaywright(target, { dryRun: true });
     const eslint = adopt ? ensureEslintIgnores(target, { dryRun: true }) : null;
     const hook = ensureClaudeHook(target, { dryRun: true });
-    const staleHooks = unknownHookCommands(target);
     const gitHook = ensureGitHook(target, { dryRun: true });
     console.log([
       `파일: 복사 예정 ${files.copied.join(", ") || "없음"}, 덧붙임 예정 ${files.appended.join(", ") || "없음"}, 동일 ${files.same.length}, 유지(템플릿과 다름) ${kept}`,
       ...files.kept.map((k) => k.diff),
       ...files.filled.map((f) => `${f}: 설치기가 채움, 유지`),
       ...files.owned.map((f) => `${f}: 프로젝트가 채우는 파일, 유지(옮기지 않는다)`),
-      (() => {
-        const scripts = addScripts(target, { dryRun: true, wrapResources: freshBts, adopt });
-        return `package.json scripts 추가 예정: ${scripts.added.join(", ") || "없음"}${scripts.wrapped.length ? `, resource 래퍼 ${scripts.wrapped.join(", ")}` : ""}`;
-      })(),
+      `package.json scripts 추가 예정: ${addScripts(target, { dryRun: true, adopt }).join(", ") || "없음"}`,
+      ...(playwright ? [`의존성 추가 예정: ${playwright}`] : []),
       `.gitignore 추가 예정: ${ensureGitignore(target, { dryRun: true, adopt }).join(", ") || "없음"}`,
       `biome.json 추가 예정: ${Array.isArray(biome) ? biome.join(", ") || "없음" : "없음"}`,
       ...(adopt ? adoptBiomeWarning(target, biome) : jsoncWarning(target, biome)),
-      `turbo.json 추가 예정: ${[turbo === "added" && '"agentGuidance": false', proxy === "added" && "globalPassThroughEnv(프록시 변수)"].filter(Boolean).join(", ") || "없음"}`,
+      `turbo.json 추가 예정: ${[turbo === "added" && '"agentGuidance": false', proxy === "added" && "globalPassThroughEnv(프록시 변수)", devOutput === "added" && "build 출력에서 .next/dev 빼기"].filter(Boolean).join(", ") || "없음"}`,
       ...(Array.isArray(eslint) ? [`ESLint 무시 추가 예정: ${eslint.join(", ") || "없음"}`] : []),
       ...(eslint === "manual" ? [`경고: ${ESLINT_MANUAL}`] : []),
-      `.claude/settings.json 추가 예정: ${hook ? "SessionStart 훅(scripts/load-keys.mjs), PostToolUse 훅(부른 스킬 기록), PreToolUse 훅(라운드 없는 편집 막기, 이름으로 프로세스 끄기 막기)" : "없음"}`,
+      `.claude/settings.json 추가 예정: ${hook ? "훅(scripts/load-keys.mjs, scripts/dev-cycle.mjs hook)" : "없음"}`,
       ...(hook === null ? [`경고: ${HOOK_MANUAL}`] : []),
-      ...(staleHooks.length ? [STALE_HOOK(staleHooks)] : []),
       ...gitHookLines(gitHook, true),
       ...(turbo === "manual" ? [`경고: ${TURBO_MANUAL}`] : []),
       ...(proxy === "manual" ? [`경고: ${TURBO_PROXY_MANUAL}`] : []),
-      ...legacyWarning(target),
       ...(choices.length ? [`.dev-cycle.json 기록 예정: ${choices.join(", ")} (고르지 않은 설치본 정리는 반영할 때 skills-setup이 한다)`] : []),
       ...(project.length ? [`.dev-cycle.json 기록 예정: ${project.join(", ")}`] : []),
-      ...oldSetup,
-      "미리 보기라 파일을 쓰지 않았다. 없는 파일과 항목은 --diff 없이 다시 실행해 더하고(--skip-skills. 템플릿 파일은 덮어쓰지 않고 설정 파일에는 항목만 더한다), 유지(템플릿과 다름) 파일은 직접 옮긴다",
+      raised ? "미리 보기라 파일을 쓰지 않았다. 올리려면 같은 명령을 --diff 없이 실행한다" : "미리 보기라 파일을 쓰지 않았다. 템플릿의 새 판으로 올리려면 --upgrade(미리 보기는 --upgrade --diff)",
     ].join("\n"));
     return 0;
   }
   const links = linkSkills(target);
   const dc = files.copied.includes(".dev-cycle.json") ? configureDevCycle(target, { adopt }) : null;
-  // 유형·기존 코드 경로는 다시 실행해도 기록한다. adopt 경로 규칙은 새로 복사한 .dev-cycle.json에만 넣는다.
+  // 유형·기존 코드 경로는 다시 실행해도 기록한다. adopt의 경로(areas)는 새로 복사한 .dev-cycle.json에만 넣는다.
   if (project.length) recordProject(target, { projectType, adopt, legacy, defaultBranch });
   // --skip-skills여도 선택값은 기록한다. 나중에 pnpm skills:setup이 그 값을 설치한다.
   if (choices.length) recordChoices(target, picked);
-  const scripts = addScripts(target, { wrapResources: freshBts, adopt });
+  const scripts = addScripts(target, { adopt });
   const gitignore = ensureGitignore(target, { adopt });
   const biomeConfig = ensureBiomeConfig(target, { extra: adopt ? [] : biomeExtra, adopt });
+  if (!adopt && Array.isArray(biomeConfig)) {
+    const more = harnessIgnores(target);
+    if (more.length) biomeConfig.push(...ensureBiomeConfig(target, { extra: more }));
+  }
   const turbo = adopt ? null : ensureTurboAgentGuidance(target);
   const proxy = adopt ? null : ensureTurboProxyEnv(target);
+  const devOutput = ensureTurboDevOutput(target);
   const eslint = adopt ? ensureEslintIgnores(target) : null;
   const hook = ensureClaudeHook(target);
-  const staleHooks = unknownHookCommands(target);
   const gitHook = ensureGitHook(target);
+  // --skip-skills는 네트워크로 받는 것을 모두 건너뛴다
+  const playwright = ensurePlaywright(target, { dryRun: flags.has("--skip-skills") });
   const toFormat = [
-    ...files.copied.filter((f) => /\.(mjs|js|json)$/.test(f)),
-    ...(scripts.added.length || scripts.wrapped.length ? ["package.json"] : []),
+    ...files.copied.filter((f) => /\.(mjs|js|json)$/.test(f) && !HARNESS_FILE.test(f)),
+    ...(raised || scripts.length || playwright === "added" ? ["package.json"] : []),
+    // 올리면서 값을 옮겨 적은 설정. JSON.stringify는 짧은 배열도 펼쳐 적는다
+    ...(raised ? [".dev-cycle.json", "skills.manifest.json"] : []),
     ...(Array.isArray(biomeConfig) && biomeConfig.length && !adopt ? ["biome.json"] : []),
     // 더한 globalPassThroughEnv는 한 줄이라 80자를 넘는다. 포맷하지 않으면 갱신 반영 뒤 lint가 실패한다
-    ...(turbo === "added" || proxy === "added" ? ["turbo.json"] : []),
+    ...(turbo === "added" || proxy === "added" || devOutput === "added" ? ["turbo.json"] : []),
   ];
   const biome = adopt ? "건너뜀 (adopt: 프로젝트의 포맷 도구를 따른다)" : formatWithBiome(target, toFormat);
   const agents = run(process.execPath, [join(target, "scripts/sync-agents.mjs")], { cwd: target });
@@ -805,14 +823,8 @@ export function main(argv) {
     ...(dc ? [`.dev-cycle.json: 기본 브랜치 ${dc.defaultBranch}, commands ${Object.keys(dc.commands).join(", ") || "없음"}`] : []),
     ...(choices.length ? [`.dev-cycle.json 기록: ${choices.join(", ")}`] : []),
     ...(project.length ? [`.dev-cycle.json 기록: ${project.join(", ")}`] : []),
-    ...(adopt && !dc && !adopted
-      ? ["경고: .dev-cycle.json이 이미 있어 adopt 경로 규칙을 넣지 않았다 → 정밀 분석 뒤 첫 H Task에서 rules를 맞춘다"]
-      : []),
-    ...oldSetup,
-    `package.json scripts 추가: ${scripts.added.join(", ") || "없음"}${scripts.wrapped.length ? `, resource 래퍼 ${scripts.wrapped.join(", ")}` : ""}`,
-    ...(!freshBts && !adopt
-      ? [projectType === "operating" ? "운영 중인 프로젝트: dev·build에 resource 래퍼를 씌우지 않았다(배포·CI가 쓰는 명령). 바꾸려면 H 라운드에서 원본 명령과 증거를 확인한 뒤 한다" : "기존 설치본: resource 래퍼 전환은 H 라운드에서 원본 명령과 증거를 확인한 뒤 한다"]
-      : []),
+    `package.json scripts 추가: ${scripts.join(", ") || "없음"}`,
+    ...(playwright === "added" ? ["의존성: @playwright/test 추가(사용 시나리오와 화면 찍기)"] : playwright ? [`경고: @playwright/test가 없다 → ${playwright}`] : []),
     ...(gitignore.length ? [`.gitignore: ${gitignore.join(", ")} 추가`] : []),
     ...(Array.isArray(biomeConfig) && biomeConfig.length ? [`biome.json 추가: ${biomeConfig.join(", ")}`] : []),
     ...(adopt ? adoptBiomeWarning(target, biomeConfig) : jsoncWarning(target, biomeConfig)),
@@ -820,39 +832,40 @@ export function main(argv) {
     ...(turbo === "manual" ? [`경고: ${TURBO_MANUAL}`] : []),
     ...(proxy === "added" ? [`turbo.json: globalPassThroughEnv에 ${TURBO_PROXY_ENV.join(", ")} 추가 (프록시 뒤에서 빌드가 글꼴을 받게)`] : []),
     ...(proxy === "manual" ? [`경고: ${TURBO_PROXY_MANUAL}`] : []),
+    ...(devOutput === "added" ? ['turbo.json: build 출력에서 .next/dev를 뺌 (빌드 캐시가 개발 서버 파일을 덮지 않게)'] : []),
     ...(Array.isArray(eslint) && eslint.length ? [`ESLint 무시 추가: ${eslint.join(", ")} (벤더 스킬과 하네스 스크립트는 프로젝트 lint에서 뺀다)`] : []),
     ...(eslint === "manual" ? [`경고: ${ESLINT_MANUAL}`] : []),
-    ...(hook ? [".claude/settings.json: SessionStart 훅(scripts/load-keys.mjs: .env의 이미지 키와 배포 토큰을 세션에 불러온다)과 PostToolUse 훅(dev-cycle skill-log: 부른 스킬을 .prokit/skills-used.jsonl에 남겨 audit이 단계 행 증거와 대조한다), PreToolUse 훅(dev-cycle edit-guard: 열린 라운드 없이 코드·하네스 파일을 고치지 못하게 한다. dev-cycle shell-guard: pkill처럼 이름·포트로 골라 프로세스를 끄지 못하게 한다), PreCompact·SessionStart 훅(dev-cycle compact-log: 맥락 압축과 세션 시작을 남겨 압축 전에 읽었거나 훅을 더하기 전에 연 세션의 스킬 읽기를 다음 라운드로 잇지 않게 한다. 훅을 더한 뒤에는 세션을 새로 연다) 중 없는 것을 더함"] : []),
+    ...(hook ? [".claude/settings.json: 훅 추가(scripts/load-keys.mjs: 이미지 생성 키를 세션에 불러온다. scripts/dev-cycle.mjs hook: 지금 상태를 알리고, 사용자의 말과 눈의 판정을 남기고, 이름으로 프로세스를 끄는 명령과 확인하지 않은 채 끝내는 것을 막는다). 세션을 새로 열어야 돈다"] : []),
     ...(hook === null ? [`경고: ${HOOK_MANUAL}`] : []),
-    ...(staleHooks.length ? [STALE_HOOK(staleHooks)] : []),
     ...gitHookLines(gitHook, false),
-    ...legacyWarning(target),
     `biome 포맷: ${biome}`,
     `에이전트 생성물(Codex·Antigravity): ${`${agents.stdout}${agents.stderr}`.trim().split("\n").join("; ")}`,
     skills === null
       ? `스킬·플러그인: 건너뜀 (${skipSkills}) → 나중에 pnpm skills:setup`
       : `스킬·플러그인: ${skills.status === 0 ? "위 skills-setup 결과 참고" : `실패 (exit ${skills.status}) → 위 출력을 보고 pnpm skills:setup으로 다시 실행`}`,
     "다음 할 일:",
-    ...(operating
+    ...(raised
       ? [
-          "  1. 설치 결과를 지금 브랜치에 커밋한다(기존 코드는 바꾸지 않았다). push와 병합은 사용자가 정한다",
-          ...(adopt ? [] : ["     pnpm check는 앱 코드의 포맷을 바꾸므로 돌리지 않는다. 기존 코드의 지적은 정밀 분석 뒤 H Task에서 다룬다"]),
-          "  2. 새 에이전트 세션을 열어 prokit-analyzer로 정밀 분석부터 한다 (docs/first-request.md)",
-          ...(adopt
-            ? ["  3. 정밀 분석 뒤 첫 H Task에서 .dev-cycle.json의 rules·authPaths와 docs/dev-workflow.md를 프로젝트 구조에 맞춘다. 그 전에는 규칙 밖 코드를 F로 본다"]
-            : []),
+          "  1. git diff로 바뀐 것을 보고, 위에 \"프로젝트가 고쳤던 파일\"로 나온 것은 필요한 내용만 다시 넣는다",
+          "  2. pnpm dev-cycle check --all이 통과하는지 본다. 원래 있던 지적이면 고치지 않고 적어 둔다",
+          "  3. 커밋한다. 제목 예: chore: 프로킷 하네스를 새 판으로 올림",
+          "  4. 새 에이전트 세션을 연다",
         ]
-      : [
-          "  1. 첫 마이그레이션(README 설치한 뒤 1번)까지 마치고, pnpm check로 Better-T-Stack이 만든 코드의 포맷을 한 번 정리해 pnpm exec biome check .가 exit 0인지 본 뒤 기본 브랜치에 커밋한다 (커밋 전에 연 dev-cycle 라운드는 설치 파일이 diff에 섞여 audit이 F 상향을 요구한다)",
-          "  2. 새 에이전트 세션을 열어 스킬과 에이전트를 불러온다 (Claude는 프로젝트를 신뢰해야 project 플러그인을 켜고, Codex는 신뢰해야 .codex/agents를 읽는다. Antigravity는 .agents/agents와 .agents/skills를 읽는다. Grok Build는 폴더를 신뢰해야 AGENTS.md와 프로젝트 스킬을 읽는다: 처음 열 때 신뢰하거나 grok --trust. 라운드 없는 편집 막기와 스킬 기록 훅은 Codex는 /hooks에서 .codex/hooks.json을, Antigravity는 폴더를 신뢰해야 돈다)",
-          ...uiNext.map((line) => `  3. ${line}`),
-          "  4. GLOSSARY.md와 docs/domain/project.md에 서비스 이름과 요약을 채운다",
-          `  5. 첫 UI 라운드에서 prokit-ui의 기획 단계로 PRODUCT.md를 만든다 (UI 스킬: ${uiSkills.join(", ") || "없음(기본 AI: frontend-design과 게슈탈트 지침)"}. 단계마다 할 일은 prokit-ui references/${uiSkills.length ? "<이름>" : "none"}-map.md)`,
-        ].map((line, i) => line.replace(/^ {2}\d+\./, `  ${i + 1}.`))),
+      : operating
+        ? [
+            "  1. 설치 결과를 지금 브랜치에 커밋한다(기존 코드는 바꾸지 않았다). push와 병합은 사용자가 정한다",
+            ...(adopt ? [] : ["     pnpm check는 앱 코드의 포맷을 바꾸므로 돌리지 않는다. 기존 코드의 지적은 정밀 분석 뒤 Task로 다룬다"]),
+            "  2. 새 에이전트 세션을 열어 정밀 분석부터 한다 (docs/first-request.md)",
+            ...(adopt ? ["  3. 정밀 분석 뒤 .dev-cycle.json의 areas와 commands를 프로젝트 구조에 맞춘다"] : []),
+          ]
+        : [
+            "  1. 첫 마이그레이션(README 설치한 뒤 1번)까지 마치고, pnpm check로 Better-T-Stack이 만든 코드의 포맷을 한 번 정리해 pnpm exec biome check .가 exit 0인지 본 뒤 기본 브랜치에 커밋한다",
+            "  2. 새 에이전트 세션을 열어 스킬과 에이전트를 불러온다. 처음 열 때 폴더를 신뢰해야 한다(Claude는 project 플러그인과 훅, Codex는 .codex/agents와 /hooks의 훅, Antigravity는 .agents/, Grok Build는 grok --trust)",
+            ...uiNext.map((line) => `  3. ${line}`),
+            "  4. 첫 요청을 말한다. 무엇을 만들지 아직 흐리면 \"기획부터 해줘\"라고 한다. PRD, 용어집, 설계, 진행 계획을 차례로 함께 쓴다",
+          ].map((line, i) => line.replace(/^ {2}\d+\./, `  ${i + 1}.`))),
     ...(picked.simplicity === "caveman" ? ["  - caveman 응답 압축은 /caveman(Codex $caveman)으로 켜고 \"stop caveman\"으로 끈다. 대화 응답에만 쓴다"] : []),
     ...(picked.optional.includes("i-have-adhd") ? ["  - i-have-adhd는 /i-have-adhd(Codex $i-have-adhd)로 켜고 \"stop adhd mode\"로 끈다. 대화 응답에만 쓴다"] : []),
-    // 화면 디자인 보조(guide가 있는 선택 묶음)는 주 UI 스킬에 더하는 것이다. 언제 쓰는지는 guide와 prokit-ui가 정한다
-    ...picked.optional.filter((k) => manifest.optional?.[k]?.guide).map((k) => `  - 화면 디자인 보조 ${k}: 주 UI 스킬 흐름에 더한다. 쓰기 전에 ${manifest.optional[k].guide}를 읽는다(prokit-ui "화면 디자인 보조")`),
   ];
   console.log(out.join("\n"));
   if (skills && skills.status !== 0) return 2;
